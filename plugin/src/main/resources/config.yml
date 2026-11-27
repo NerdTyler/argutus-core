@@ -1,0 +1,319 @@
+# ArgutusCore configuration.
+# Every tuning number lives here - tuning needs no rebuild.
+# Message strings live in code (same philosophy as ArgutusRaces).
+
+modules:
+  essentials:
+    enabled: true          # Phase 1 module.
+  jobs:
+    enabled: true          # Phase 2 module. Needs Vault + an economy provider (DivinityEconomy).
+  skills:
+    enabled: true          # Phase 3 module. Passive skills; consumes jobs overflow when jobs is on.
+  feller:
+    enabled: true          # Phase 4 module. House tree felling; replaces the TreeFeller plugin.
+
+essentials:
+  home-limit: 3            # max homes per player (re-setting an existing home is always allowed)
+  tpa-timeout-seconds: 60  # teleport requests expire after this many seconds
+  afk:
+    broadcast: true        # announce in chat when a player goes AFK / returns
+
+jobs:
+  max-jobs: 3              # Decision 1: players may join at most this many jobs
+  # Decision 1: payout multiplier by number of jobs joined (1st entry = 1 job,
+  # 2nd = 2 jobs, ...). Spreading yourself thin pays less per action.
+  multipliers: [1.0, 0.7, 0.45]
+  change-cooldown-hours: 24  # Decision 1: cooldown after any join/leave, so jobs can't rotate per task
+  daily-cap: 1000          # Decision 2: max job money per player per day (day = America/Detroit midnight)
+  day-zone: America/Detroit
+  # Decision 2: past the cap, actions bank overflow XP (at the value they would
+  # have paid) toward the Phase 3 skill of the same name. Nothing is lost.
+  settle-seconds: 30       # earnings settle into Vault this often (and on quit/disable)
+  tracker-save-seconds: 300  # placed-block tracker + job data save interval
+  spawner-fraction: 0.10   # Decision 4: spawner-born mobs pay this fraction of the natural rate
+  spawner-bounty: 500      # Decision 4, raised by Tyler 2026-11-25 20:18: a destroyed spawner is worth
+                           # way more than its monsters (~6,700 farmed kills at the 0.10 spawner rate).
+                           # Counts toward the daily cap like other earnings.
+  action-bar-notes: false  # per-action action-bar payout note. Default OFF - no payout spam, house rule.
+  # Action -> pay tables. Keys are Bukkit material / entity type names.
+  # Farmer pays only for MATURE crops. Placed blocks never pay (anti-farm).
+  rates:
+    miner:
+      STONE: 0.10
+      DEEPSLATE: 0.15
+      COAL_ORE: 0.50
+      DEEPSLATE_COAL_ORE: 0.50
+      IRON_ORE: 1.00
+      DEEPSLATE_IRON_ORE: 1.00
+      GOLD_ORE: 1.50
+      DEEPSLATE_GOLD_ORE: 1.50
+      DIAMOND_ORE: 5.00
+      DEEPSLATE_DIAMOND_ORE: 5.00
+      ANCIENT_DEBRIS: 25.00
+    woodcutter:
+      OAK_LOG: 0.25
+      SPRUCE_LOG: 0.25
+      BIRCH_LOG: 0.25
+      JUNGLE_LOG: 0.25
+      ACACIA_LOG: 0.25
+      DARK_OAK_LOG: 0.25
+      MANGROVE_LOG: 0.25
+      CHERRY_LOG: 0.25
+      PALE_OAK_LOG: 0.25
+      CRIMSON_STEM: 0.25
+      WARPED_STEM: 0.25
+      STRIPPED_OAK_LOG: 0.25
+      STRIPPED_SPRUCE_LOG: 0.25
+      STRIPPED_BIRCH_LOG: 0.25
+      STRIPPED_JUNGLE_LOG: 0.25
+      STRIPPED_ACACIA_LOG: 0.25
+      STRIPPED_DARK_OAK_LOG: 0.25
+      STRIPPED_MANGROVE_LOG: 0.25
+      STRIPPED_CHERRY_LOG: 0.25
+      STRIPPED_PALE_OAK_LOG: 0.25
+      STRIPPED_CRIMSON_STEM: 0.25
+      STRIPPED_WARPED_STEM: 0.25
+    digger:
+      DIRT: 0.05
+      COARSE_DIRT: 0.05
+      ROOTED_DIRT: 0.05
+      MUD: 0.05
+      SAND: 0.05
+      RED_SAND: 0.05
+      GRAVEL: 0.10
+      CLAY: 0.10
+      SOUL_SAND: 0.10
+      SOUL_SOIL: 0.10
+    farmer:
+      WHEAT: 0.40
+      CARROTS: 0.40
+      POTATOES: 0.40
+      BEETROOTS: 0.40
+      NETHER_WART: 0.40
+      COCOA: 0.40
+      SWEET_BERRY_BUSH: 0.40
+    fisher:
+      COD: 1.00
+      SALMON: 1.50
+      TROPICAL_FISH: 2.00
+      PUFFERFISH: 2.50
+      NAUTILUS_SHELL: 3.00
+      NAME_TAG: 3.00
+      SADDLE: 3.00
+      ENCHANTED_BOOK: 3.00
+      BOW: 3.00
+      FISHING_ROD: 3.00
+    hunter:
+      ZOMBIE: 0.75
+      HUSK: 0.75
+      DROWNED: 0.75
+      SKELETON: 0.75
+      STRAY: 0.75
+      BOGGED: 0.75
+      CREEPER: 0.75
+      SPIDER: 0.75
+      CAVE_SPIDER: 0.75
+      ENDERMAN: 0.75
+      WITCH: 0.75
+      SLIME: 0.75
+      MAGMA_CUBE: 0.75
+      BLAZE: 0.75
+      GHAST: 0.75
+      ZOMBIFIED_PIGLIN: 0.75
+      PILLAGER: 0.75
+      VINDICATOR: 0.75
+      EVOKER: 0.75
+      RAVAGER: 0.75
+      GUARDIAN: 0.75
+      ELDER_GUARDIAN: 0.75
+      SHULKER: 0.75
+      HOGLIN: 0.75
+      ZOGLIN: 0.75
+      PIGLIN_BRUTE: 0.75
+      PHANTOM: 0.75
+      WARDEN: 0.75
+      BREEZE: 0.75
+      CREAKING: 0.75
+
+# ============================================================ Phase 4: feller
+# House tree felling (Tyler's order 2026-11-25 21:03), replacing the
+# third-party TreeFeller plugin. Break one log of a real tree with an axe
+# while not sneaking and the rest of the tree cascades down - deliberately,
+# one log per fell-delay-ticks, never an instant pop (Tyler's amendment,
+# 21:05). EVERY log counts: the hand-broken log flows through the normal
+# break handlers, and each cascade log is credited through the same jobs
+# earn / skills XP services, so the whole tree pays Woodcutting and grants
+# Woodcutting XP exactly as if hand-chopped. Player-placed logs never fell
+# (the jobs placed-block tracker guards them), and a structure only counts
+# as a tree when leaves are found near its top - log cabins stand.
+feller:
+  max-blocks: 500          # largest tree (in connected logs) one fell will take down;
+                           # also bounds the longest cascade (500 logs x 2 ticks = 50 seconds)
+  fell-delay-ticks: 2      # cascade pacing: ticks between felled logs (2 = ~10 logs/second;
+                           # a 30-log tree visibly falls over ~3 seconds)
+  leaf-radius: 2           # leaves must be within this distance of the trunk's upper half
+  require-axe: true        # felling only triggers with an axe in the main hand
+  sneak-disables: true     # sneaking = vanilla single-block chop; false inverts (sneak TO fell)
+  exhaustion-per-log: 0.01 # hunger exhaustion added per felled log (survival/adventure only)
+  axe-materials: [WOODEN_AXE, STONE_AXE, IRON_AXE, GOLDEN_AXE, DIAMOND_AXE, NETHERITE_AXE]
+
+# ============================================================ Phase 3: skills
+# Six passive skills, 1:1 with the jobs. Base XP from the first swing
+# (Decision 1); past the jobs money cap, overflow lands here at the bonus
+# multiplier instead of money. Perks are passive only (Decision 2), Combat
+# power is mobs-only with a whisper of PvP knockback smoothing (Decision 3),
+# and perk power freezes at the cap level while levels keep counting
+# (Decision 4, Diablo-style).
+skills:
+  save-seconds: 120        # dirty skill data saves this often (and on quit/disable)
+  # Curve: XP to advance from level L to L+1 = curve-base + curve-growth * (L-1)^2.
+  curve-base: 100
+  curve-growth: 5
+  perk-cap-level: 50       # Decision 4: perk power scales only to this level
+  # Decision 1: overflow routing. Bank conversion is 1:1 by default - Phase 2
+  # promised banked XP as XP, so the bank folds in whole on first enable.
+  overflow-bonus-multiplier: 3.0   # live post-cap overflow pays base XP x this
+  overflow-bank-conversion: 1.0    # pre-Phase-3 banked overflow converts at this rate
+  overflow-fallback-xp: 1.0        # base XP used when an overflow action has no XP-table entry
+  levelup-message: true
+  levelup-sound: true
+  # Perk scaling (fraction per level, frozen at perk-cap-level):
+  mining-double-drop-per-level: 0.005      # 25% at level 50
+  woodcutting-double-log-per-level: 0.005  # 25% at level 50
+  excavation-treasure-per-level: 0.002     # 10% at level 50
+  farming-double-yield-per-level: 0.005    # 25% at level 50
+  fishing-double-catch-per-level: 0.005    # 25% at level 50
+  combat-damage-per-level: 0.004           # +20% vs mobs at level 50 (mobs only)
+  combat-knockback-per-level: 0.002        # PvP defending-player smoothing...
+  combat-knockback-max: 0.10               # ...never more than +10%, ever
+  combat-spawner-xp-fraction: 0.10         # spawner-born mobs grant this fraction of Combat XP
+  # Action -> XP tables. Keys are Bukkit material / entity type names.
+  # Player-placed blocks grant no XP (jobs tracker does double duty);
+  # seed-planted crops pay only when mature.
+  xp:
+    mining:
+      STONE: 1
+      DEEPSLATE: 1
+      COAL_ORE: 3
+      DEEPSLATE_COAL_ORE: 3
+      COPPER_ORE: 3
+      DEEPSLATE_COPPER_ORE: 3
+      IRON_ORE: 5
+      DEEPSLATE_IRON_ORE: 5
+      LAPIS_ORE: 6
+      DEEPSLATE_LAPIS_ORE: 6
+      REDSTONE_ORE: 6
+      DEEPSLATE_REDSTONE_ORE: 6
+      NETHER_GOLD_ORE: 6
+      NETHER_QUARTZ_ORE: 6
+      GOLD_ORE: 8
+      DEEPSLATE_GOLD_ORE: 8
+      DIAMOND_ORE: 15
+      DEEPSLATE_DIAMOND_ORE: 15
+      EMERALD_ORE: 15
+      DEEPSLATE_EMERALD_ORE: 15
+      ANCIENT_DEBRIS: 50
+      OBSIDIAN: 3
+      GLOWSTONE: 3
+    woodcutting:
+      OAK_LOG: 2
+      SPRUCE_LOG: 2
+      BIRCH_LOG: 2
+      JUNGLE_LOG: 2
+      ACACIA_LOG: 2
+      DARK_OAK_LOG: 2
+      MANGROVE_LOG: 2
+      CHERRY_LOG: 2
+      PALE_OAK_LOG: 2
+      CRIMSON_STEM: 2
+      WARPED_STEM: 2
+      STRIPPED_OAK_LOG: 2
+      STRIPPED_SPRUCE_LOG: 2
+      STRIPPED_BIRCH_LOG: 2
+      STRIPPED_JUNGLE_LOG: 2
+      STRIPPED_ACACIA_LOG: 2
+      STRIPPED_DARK_OAK_LOG: 2
+      STRIPPED_MANGROVE_LOG: 2
+      STRIPPED_CHERRY_LOG: 2
+      STRIPPED_PALE_OAK_LOG: 2
+      STRIPPED_CRIMSON_STEM: 2
+      STRIPPED_WARPED_STEM: 2
+    excavation:
+      DIRT: 1
+      COARSE_DIRT: 1
+      ROOTED_DIRT: 1
+      MUD: 1
+      SAND: 1
+      RED_SAND: 1
+      SNOW_BLOCK: 1
+      GRAVEL: 2
+      CLAY: 3
+      SOUL_SAND: 3
+      SOUL_SOIL: 3
+    farming:
+      WHEAT: 4
+      CARROTS: 4
+      POTATOES: 4
+      BEETROOTS: 4
+      NETHER_WART: 4
+      COCOA: 4
+      SWEET_BERRY_BUSH: 4
+      MELON: 5
+      PUMPKIN: 5
+      SUGAR_CANE: 2
+      CACTUS: 2
+      BAMBOO: 1
+      KELP: 1
+      KELP_PLANT: 1
+    fishing:
+      COD: 5
+      SALMON: 8
+      TROPICAL_FISH: 12
+      PUFFERFISH: 15
+      NAUTILUS_SHELL: 25
+      NAME_TAG: 25
+      SADDLE: 25
+      ENCHANTED_BOOK: 25
+      BOW: 25
+      FISHING_ROD: 25
+    combat:
+      ZOMBIE: 5
+      HUSK: 5
+      DROWNED: 5
+      SKELETON: 5
+      STRAY: 5
+      BOGGED: 5
+      CREEPER: 5
+      SPIDER: 5
+      CAVE_SPIDER: 5
+      ENDERMAN: 5
+      WITCH: 5
+      SLIME: 5
+      MAGMA_CUBE: 5
+      BLAZE: 5
+      GHAST: 5
+      ZOMBIFIED_PIGLIN: 5
+      PILLAGER: 5
+      VINDICATOR: 5
+      EVOKER: 15
+      RAVAGER: 15
+      GUARDIAN: 5
+      ELDER_GUARDIAN: 25
+      SHULKER: 5
+      HOGLIN: 5
+      ZOGLIN: 5
+      PIGLIN_BRUTE: 5
+      PHANTOM: 5
+      WARDEN: 50
+      BREEZE: 5
+      CREAKING: 5
+  # Excavation bonus treasure: material -> weight (weighted pick on a perk hit).
+  treasure:
+    excavation:
+      FLINT: 10
+      BONE: 10
+      GLOWSTONE_DUST: 10
+      IRON_NUGGET: 8
+      GOLD_NUGGET: 5
+      LAPIS_LAZULI: 5
+      AMETHYST_SHARD: 3
