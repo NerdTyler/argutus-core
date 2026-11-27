@@ -1,10 +1,10 @@
 name: ArgutusCore
-version: 1.4.0-hybrid1
+version: 1.6.0-hybrid1
 main: com.argutus.core.ArgutusCore
 api-version: '1.21'
 author: Gord (for Argutus Gaming)
-description: House core plugin - essentials module (homes, tpa, warps, back, msg, afk), jobs module (Vault-paid jobs), skills module (passive skills fed by base XP and jobs overflow) and feller module (tree felling; every felled log pays and grants Woodcutting credit).
-softdepend: [Vault]
+description: House core plugin - essentials module (homes, tpa, warps, back, msg, afk), jobs module (Vault-paid jobs), skills module (passive skills fed by base XP and jobs overflow), feller module (tree felling; every felled log pays and grants Woodcutting credit) and guide module (new-player guide book, /guide and first-join gift), market module (/market chest GUI over DivinityEconomy) and blueprints module (/core blueprint - building design library with capture, sharing, export/import, faction approvals and author royalties).
+softdepend: [Vault, DivinityEconomy, PlaceholderAPI]
 commands:
   core:
     description: ArgutusCore info, help and config reload
@@ -96,6 +96,12 @@ commands:
     description: Toggle AFK status
     usage: /afk
     permission: argutuscore.afk
+  guide:
+    description: Get a copy of the Argutus new player guide book
+    usage: /guide
+  market:
+    description: Open the market GUI (DivinityEconomy)
+    usage: /market
 permissions:
   argutuscore.core:
     description: Use /core help
@@ -130,6 +136,12 @@ permissions:
   argutuscore.feller:
     description: Tree felling - break a tree's log with an axe and the whole tree cascades down
     default: true
+  argutuscore.blueprint:
+    description: Use /core blueprint (library, capture, share, export/import, items)
+    default: true
+  argutuscore.blueprint.approve:
+    description: Manage blueprint approvals for factions (approve/category/revoke) - the chat stand-in for faction leader/regent/build-authority roles
+    default: op
   argutuscore.admin:
     description: Admin commands (setspawn, setwarp, delwarp, /core reload)
     default: op

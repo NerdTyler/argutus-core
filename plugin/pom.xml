@@ -6,7 +6,7 @@
 
     <groupId>com.argutus</groupId>
     <artifactId>ArgutusCore</artifactId>
-    <version>1.4.0</version>
+    <version>1.6.0</version>
     <packaging>jar</packaging>
 
     <name>ArgutusCore</name>
@@ -44,6 +44,20 @@
             <artifactId>VaultAPI</artifactId>
             <version>1.7</version>
             <scope>provided</scope>
+        </dependency>
+        <!-- PlaceholderAPI is a softdepend (live market prices in the
+             /market GUI). It is not published to a repository this build
+             can reach offline, so it compiles against the real 2.12.3
+             jar kept in lib/ (a build input, git-ignored like every
+             other *.jar here). System scope keeps it out of the built
+             plugin jar; at runtime the server's own PlaceholderAPI
+             plugin provides the classes. -->
+        <dependency>
+            <groupId>me.clip</groupId>
+            <artifactId>placeholderapi</artifactId>
+            <version>2.12.3</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/PlaceholderAPI.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>

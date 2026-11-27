@@ -1,5 +1,6 @@
 package com.argutus.core;
 
+import com.argutus.core.blueprint.BlueprintModule;
 import com.argutus.core.module.CoreModule;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -27,11 +28,26 @@ public class CoreCommands implements CommandExecutor, TabCompleter {
         if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
             return reload(sender);
         }
+        if (args.length > 0 && args[0].equalsIgnoreCase("blueprint")) {
+            return blueprint(sender, args);
+        }
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
             return help(sender);
         }
-        sender.sendMessage(Component.text("Usage: /core help | /core reload", NamedTextColor.RED));
+        sender.sendMessage(Component.text("Usage: /core help | /core reload | /core blueprint ...",
+                NamedTextColor.RED));
         return true;
+    }
+
+    private boolean blueprint(CommandSender sender, String[] args) {
+        BlueprintModule module = plugin.blueprintModule();
+        if (module == null || !module.active()) {
+            sender.sendMessage(Component.text("The blueprint service is not enabled.",
+                    NamedTextColor.RED));
+            return true;
+        }
+        String[] subArgs = java.util.Arrays.copyOfRange(args, 1, args.length);
+        return module.commands().onCommand(sender, subArgs);
     }
 
     private boolean help(CommandSender sender) {
@@ -66,9 +82,15 @@ public class CoreCommands implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length >= 2 && args[0].equalsIgnoreCase("blueprint")) {
+            BlueprintModule module = plugin.blueprintModule();
+            if (module == null || !module.active()) return List.of();
+            return module.commands().tabComplete(
+                    java.util.Arrays.copyOfRange(args, 1, args.length));
+        }
         if (args.length != 1) return List.of();
         String prefix = args[0].toLowerCase();
-        List<String> options = new java.util.ArrayList<>(List.of("help"));
+        List<String> options = new java.util.ArrayList<>(List.of("help", "blueprint"));
         if (sender.hasPermission("argutuscore.admin")) options.add("reload");
         options.removeIf(option -> !option.startsWith(prefix));
         return options;

@@ -12,6 +12,43 @@ modules:
   feller:
     enabled: true          # Phase 4 module. House tree felling; replaces the TreeFeller plugin.
 
+# ============================================================ Guide book
+# The new-player guide as an in-game written book: handed to brand-new
+# players on their first join and available any time with /guide.
+# The text lives in guide-pages.txt in the plugin data folder (copied
+# there from the bundled text on first enable) - edit that file and run
+# /core reload or restart to update the book; no rebuild needed.
+guide:
+  enabled: true            # the whole guide module (/guide + first-join gift)
+  give-on-first-join: true # hand the book to each player once, on a join, until they have received it (tracked in guide-recipients.txt)
+
+# ============================================================ Market GUI
+# /market: a chest-GUI front end on DivinityEconomy's market. The GUI
+# owns no economy of its own - every click runs DivinityEconomy's own
+# /sell, /buy or /sellall as the player, so DE's pricing, stock and
+# permissions rule, and its chat messages confirm each transaction.
+market:
+  enabled: true            # the whole market module (/market)
+
+# ============================================================ Blueprints
+# The blueprint service (/core blueprint): a library of saved building
+# designs with region capture, sharing levels, checksum-sealed
+# export/import, faction approvals for NPC builders, and author
+# royalties. Data lives in blueprints/ in the plugin data folder
+# (library.yml, exports/, imports/). Approvals are chat commands in
+# this version - there is no approval GUI.
+blueprints:
+  enabled: true            # the whole blueprints module (/core blueprint)
+  max-size: 32             # capture cap: largest region side (blocks)
+  max-blocks: 20000        # capture cap: most non-air blocks in one capture
+  royalty-rate: 0.05       # fraction of a build's cost paid to the blueprint's
+                           # author when an NPC build starts (math only -
+                           # the builder moves the money; stock pays nothing)
+  show-prices: true        # live prices in the GUI, read from DivinityEconomy
+                           # through PlaceholderAPI (needs the PlaceholderAPI
+                           # plugin installed). Off - or PlaceholderAPI missing -
+                           # the GUI shows no prices, exactly as in 1.5.0.
+
 essentials:
   home-limit: 3            # max homes per player (re-setting an existing home is always allowed)
   tpa-timeout-seconds: 60  # teleport requests expire after this many seconds

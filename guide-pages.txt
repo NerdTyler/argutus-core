@@ -1,0 +1,130 @@
+ARGUTUS GAMING
+New Player Guide
+
+Two servers, one connected world of races, jobs, factions and companies.
+
+Keep this book. Lost it? Type /guide for a fresh copy.
+===
+THE LOOP
+
+Nothing here stands alone:
+Work a JOB to earn money.
+Money buys LAND and power.
+A FACTION is your politics.
+A COMPANY is your business.
+Contracts move money between all of it.
+===
+FIRST STEPS
+
+1. Pick your RACE with /race — choose carefully, the pick is PERMANENT.
+2. Join a JOB with /jobs — that is your paycheck.
+3. Sell loot with /sell.
+4. Found or join a faction and claim land.
+===
+RACES — /race
+
+11 races, each with perks, drawbacks and a signature spell:
+Human, Elf, Dwarf, Vampire, Orc, Halfling, Tiefling, Merfolk, Demon, Aarakocra, Treant.
+Read the menu before you click. Forever is a long time.
+===
+JOBS — /jobs
+
+Miner, Woodcutter, Digger, Farmer, Fisher, Hunter.
+Join up to 3. The first pays 100%, the second 70%, the third 45%.
+Daily cap: 1,000. Past the cap, work pays bonus skill XP instead of money.
+===
+SKILLS — /skills
+
+Mining, Woodcutting, Excavation, Farming, Fishing, Combat.
+Skills level up as you work and grant passive perks — double drops, faster work.
+Perk power maxes at level 50. No menus to grind, just play.
+===
+MONEY
+
+/bal shows your balance. /pay sends money.
+/market opens the shop menu — click to sell your loot or buy supplies.
+Prices MOVE: the more the server sells of an item, the less it pays. The market confirms each sale in chat.
+===
+FACTIONS — /f
+
+Founding a faction is FREE. Pick one of 11 governments — each taxes, protects and plays differently.
+Press /f and use the menu. Your founding home chunk costs nothing.
+Respawn at faction home: 25. Factionless: 50.
+===
+LAND CLAIMS
+
+Claims protect your blocks, chests and doors from non-members.
+Cost by size: chunks 1–10 cost 25, 11–20 cost 40, 21+ cost 50.
+Upkeep: 2 a day per chunk for the first 20, then 5, then 10.
+Claims must connect to your home chunk.
+===
+TAXES & UPKEEP
+
+Factions tax member balances over 250, once a week.
+The treasury pays land upkeep daily at 4 AM.
+Empty treasury means a warning, then your oldest claims drop after a grace day.
+Feed your treasury.
+===
+COMPANIES — /company
+
+Companies are businesses, separate from factions — you can belong to BOTH at once.
+Found one, hire employees, set payday wages, claim an HQ.
+A company can hold land inside faction land — with that faction's permission.
+===
+CONTRACTS
+
+The contracts board is where money changes hands.
+Post a job with escrow, or take work, deliver, get paid.
+Governments post STATE contracts paid from their treasuries.
+Chartered companies get first pick of state work.
+===
+GOVERNMENT CLIMATE
+
+Where your company sits matters.
+A Fascist state charters and protects you — and can nationalize you.
+A free state cannot touch you — and offers no state contracts.
+Control buys safety. Freedom buys margin. Pick your poison.
+===
+VOICE CHAT
+
+Proximity voice chat, range 48 blocks.
+Press V for the voice menu — select your microphone BY NAME in the settings.
+Caps Lock is push-to-talk.
+Voice groups let a party talk at any distance.
+===
+CONTROLS
+
+Controllers and keyboards are both welcome here.
+Controller players: the modpack includes Controlify — just plug in and play, menus included.
+Every menu in this book also works by text command.
+===
+WORLD RULES
+
+Keep inventory is ON — dying does not drop your gear.
+Phantoms are OFF. Fire does not spread. Mobs cannot grief blocks.
+Live map: tyler-berberian-thinkpad-t480.tailb8a3db.ts.net
+The vanilla server's map adds /vanilla to that address.
+===
+THE TWO SERVERS
+
+HYBRID — the modded main server:
+stallion-bids.tun.ply.gg
+Needs the modpack. Ask in chat for the download link.
+
+VANILLA — no mods needed:
+stallion-succeed.tun.ply.gg
+Your wallet, race and skills follow you between both servers.
+===
+COMMAND CHEAT SHEET
+
+/guide — this book
+/race — pick your race
+/jobs — join jobs
+/skills — skill levels
+/market — the shop menu
+/sell, /search — market by text
+/f — faction menu
+/company — companies
+/home — teleport
+/tpa — teleports
+/bal, /pay — money

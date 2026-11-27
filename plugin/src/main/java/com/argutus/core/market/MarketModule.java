@@ -1,0 +1,145 @@
+package com.argutus.core.market;
+
+import com.argutus.core.ArgutusCore;
+import com.argutus.core.module.CoreModule;
+import org.bukkit.NamespacedKey;
+import org.bukkit.plugin.Plugin;
+
+import java.io.File;
+import java.util.List;
+
+/**
+ * Market module: a chest-GUI front end on DivinityEconomy's market.
+ *
+ * DivinityEconomy exposes no Java API for its market (its documented
+ * integrations are Vault, which it consumes, and PlaceholderAPI), so
+ * this module integrates the way DE itself works: every GUI action
+ * dispatches DE's own command as the player (/sell, /buy, /sellall).
+ * DE keeps sole ownership of pricing, stock and permissions, and its
+ * chat messages confirm each transaction. The GUI therefore never
+ * displays an exact price - only that the market sets it at sale time.
+ *
+ * The one thing read from DE directly is its materials.yml in its data
+ * folder, used to know which materials exist in its market (for the
+ * Buy catalogue and to filter the Sell view). That read is best-effort:
+ * when it yields nothing, the Buy view is omitted and the Sell view
+ * shows everything carried, with DE refusing what it does not trade.
+ *
+ * Since 1.5.1 the GUI also shows DE's live prices when it can: DE
+ * publishes them as PlaceholderAPI placeholders, so when
+ * PlaceholderAPI is installed (a softdepend) and `market.show-prices`
+ * is on, menu renders resolve those placeholders for the viewing
+ * player (see {@link DePrices}). Without PlaceholderAPI - or with the
+ * toggle off - the GUI behaves exactly as in 1.5.0 and shows no
+ * prices, only the honest "set by the market at sale" labels.
+ */
+public class MarketModule implements CoreModule {
+
+    private final ArgutusCore plugin;
+
+    private List<String> tradeables = List.of();
+    private boolean dePresent;
+    private boolean papiPresent;
+    private boolean showPrices = true;
+
+    public MarketModule(ArgutusCore plugin) {
+        this.plugin = plugin;
+    }
+
+    @Override
+    public String name() {
+        return "market";
+    }
+
+    @Override
+    public boolean enable() {
+        discover();
+        MarketMenus menus = new MarketMenus(this, new NamespacedKey(plugin, "market_action"));
+        if (plugin.getCommand("market") != null) {
+            plugin.getCommand("market").setExecutor(new MarketCommands(menus));
+        }
+        plugin.getServer().getPluginManager().registerEvents(menus, plugin);
+        if (!dePresent) {
+            plugin.getLogger().warning("Market module: DivinityEconomy was not found; "
+                    + "/market will tell players the market is unavailable until it is.");
+        } else if (tradeables.isEmpty()) {
+            plugin.getLogger().warning("Market module: no tradeable materials could be read "
+                    + "from DivinityEconomy's data; the Buy view is disabled and the Sell "
+                    + "view is unfiltered (DivinityEconomy still refuses untradeable items).");
+        } else {
+            plugin.getLogger().info("Market module: " + tradeables.size()
+                    + " tradeable materials read from DivinityEconomy.");
+        }
+        if (dePresent) {
+            if (pricesEnabled()) {
+                plugin.getLogger().info("Market module: live prices via PlaceholderAPI are ON.");
+            } else if (showPrices) {
+                plugin.getLogger().info("Market module: PlaceholderAPI was not found; "
+                        + "the GUI will not show prices (transactions are unaffected).");
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public void disable() {
+    }
+
+    @Override
+    public void reload() {
+        discover();
+    }
+
+    @Override
+    public List<String> helpLines() {
+        return List.of(
+                "/market - open the market GUI (DivinityEconomy)");
+    }
+
+    // -------------------------------------------------------------- accessors
+
+    /** Tradeable material names discovered from DE's data; may be empty. */
+    public List<String> tradeables() {
+        return tradeables;
+    }
+
+    /** Whether DivinityEconomy is installed and enabled on this server. */
+    public boolean dePresent() {
+        return dePresent;
+    }
+
+    /**
+     * Whether live prices should be shown: the config toggle is on and
+     * PlaceholderAPI is installed and enabled. When false the GUI is
+     * exactly the 1.5.0 one.
+     */
+    public boolean pricesEnabled() {
+        return showPrices && papiPresent;
+    }
+
+    /**
+     * A price service bound to one player for one menu render. When
+     * prices are not enabled the service has no resolver and every
+     * lookup comes back empty. {@link PapiBridge} is only touched when
+     * PlaceholderAPI is present - it is a softdepend.
+     */
+    public DePrices pricesFor(org.bukkit.entity.Player player) {
+        return new DePrices(pricesEnabled() ? PapiBridge.resolverFor(player) : null);
+    }
+
+    // -------------------------------------------------------------- discovery
+
+    private void discover() {
+        showPrices = plugin.getConfig().getBoolean("market.show-prices", true);
+        Plugin de = plugin.getServer().getPluginManager().getPlugin("DivinityEconomy");
+        dePresent = de != null && de.isEnabled();
+        Plugin papi = plugin.getServer().getPluginManager().getPlugin("PlaceholderAPI");
+        papiPresent = papi != null && papi.isEnabled();
+        if (de == null) {
+            tradeables = List.of();
+            return;
+        }
+        File folder = de.getDataFolder();
+        tradeables = DeMarket.discover(folder);
+    }
+}

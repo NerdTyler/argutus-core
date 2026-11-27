@@ -1,8 +1,11 @@
 package com.argutus.core;
 
+import com.argutus.core.blueprint.BlueprintModule;
 import com.argutus.core.essentials.EssentialsModule;
 import com.argutus.core.feller.FellerModule;
+import com.argutus.core.guide.GuideModule;
 import com.argutus.core.jobs.JobsModule;
+import com.argutus.core.market.MarketModule;
 import com.argutus.core.module.CoreModule;
 import com.argutus.core.skills.SkillsModule;
 import com.argutus.core.storage.PlayerFiles;
@@ -21,6 +24,7 @@ public class ArgutusCore extends JavaPlugin {
 
     private final List<CoreModule> modules = new ArrayList<>();
     private PlayerFiles playerFiles;
+    private BlueprintModule blueprintModule;
 
     @Override
     public void onEnable() {
@@ -48,6 +52,25 @@ public class ArgutusCore extends JavaPlugin {
         // SkillsModule and credit every felled log through them.
         if (getConfig().getBoolean("modules.feller.enabled", true)) {
             register(new FellerModule(this));
+        }
+        // Guide registers last: pure presentation (the new-player book),
+        // nothing depends on it. It is gated by its own top-level
+        // guide.enabled toggle rather than the modules.* block.
+        if (getConfig().getBoolean("guide.enabled", true)) {
+            register(new GuideModule(this));
+        }
+        // Market registers after guide: a pure front end on
+        // DivinityEconomy (its commands do the trading), gated by its
+        // own top-level market.enabled toggle like the guide's.
+        if (getConfig().getBoolean("market.enabled", true)) {
+            register(new MarketModule(this));
+        }
+        // Blueprints registers last: a self-contained service (library,
+        // captures, approvals) that other plugins reach through
+        // BlueprintHook; /core blueprint routes to it via CoreCommands.
+        if (getConfig().getBoolean("blueprints.enabled", true)) {
+            blueprintModule = new BlueprintModule(this);
+            register(blueprintModule);
         }
 
         getLogger().info("ArgutusCore enabled: " + modules.size() + " module(s) loaded.");
@@ -84,6 +107,11 @@ public class ArgutusCore extends JavaPlugin {
      */
     public PlayerFiles players() {
         return playerFiles;
+    }
+
+    /** The blueprint service module, or null when blueprints are disabled. */
+    public BlueprintModule blueprintModule() {
+        return blueprintModule;
     }
 
     /** Reloads the main config and every live module's cached values. */
