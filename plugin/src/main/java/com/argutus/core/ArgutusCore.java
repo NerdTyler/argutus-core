@@ -1,5 +1,7 @@
 package com.argutus.core;
 
+import com.argutus.core.annals.AnnalsCommands;
+import com.argutus.core.annals.AnnalsModule;
 import com.argutus.core.blueprint.BlueprintModule;
 import com.argutus.core.essentials.EssentialsModule;
 import com.argutus.core.feller.FellerModule;
@@ -25,6 +27,11 @@ public class ArgutusCore extends JavaPlugin {
     private final List<CoreModule> modules = new ArrayList<>();
     private PlayerFiles playerFiles;
     private BlueprintModule blueprintModule;
+    private AnnalsModule annalsModule;
+
+    /** The Annals write API — every plugin records significant events here (append-only). */
+    public void annals(String type, String text) { if (annalsModule != null && annalsModule.store() != null) annalsModule.record(type, text); }
+    public AnnalsModule annalsModule() { return annalsModule; }
 
     @Override
     public void onEnable() {
@@ -70,6 +77,13 @@ public class ArgutusCore extends JavaPlugin {
         // BlueprintHook; /core blueprint routes to it via CoreCommands.
         if (getConfig().getBoolean("blueprints.enabled", true)) {
             blueprintModule = new BlueprintModule(this);
+            annalsModule = new AnnalsModule(this);
+            register(annalsModule);
+            if (getCommand("annals") != null) {
+                AnnalsCommands annalsCommands = new AnnalsCommands(this, annalsModule);
+                getCommand("annals").setExecutor(annalsCommands);
+                getCommand("annals").setTabCompleter(annalsCommands);
+            }
             register(blueprintModule);
         }
 

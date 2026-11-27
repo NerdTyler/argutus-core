@@ -3,9 +3,12 @@ version: 1.6.0-hybrid1
 main: com.argutus.core.ArgutusCore
 api-version: '1.21'
 author: Gord (for Argutus Gaming)
-description: House core plugin - essentials module (homes, tpa, warps, back, msg, afk), jobs module (Vault-paid jobs), skills module (passive skills fed by base XP and jobs overflow), feller module (tree felling; every felled log pays and grants Woodcutting credit) and guide module (new-player guide book, /guide and first-join gift), market module (/market chest GUI over DivinityEconomy) and blueprints module (/core blueprint - building design library with capture, sharing, export/import, faction approvals and author royalties).
+description: House core plugin - essentials module (homes, tpa, warps, back, msg, afk), jobs module (Vault-paid jobs), skills module (passive skills fed by base XP and jobs overflow), feller module (tree felling; every felled log pays and grants Woodcutting credit), guide module (new-player guide book, /guide and first-join gift), market module (/market chest GUI over DivinityEconomy) and blueprints module (/core blueprint - building design library with capture, sharing, export/import, faction approvals and author royalties).
 softdepend: [Vault, DivinityEconomy, PlaceholderAPI]
 commands:
+  annals:
+    description: The Annals — the append-only world chronicle
+    usage: /annals [book|export|correct]
   core:
     description: ArgutusCore info, help and config reload
     usage: /core help
