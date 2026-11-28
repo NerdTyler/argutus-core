@@ -11,6 +11,8 @@ modules:
     enabled: true          # Phase 3 module. Passive skills; consumes jobs overflow when jobs is on.
   feller:
     enabled: true          # Phase 4 module. House tree felling; replaces the TreeFeller plugin.
+  livestock:
+    enabled: true          # Phase 5 module. Animal husbandry for the Farmer job; needs the jobs module.
 
 # ============================================================ Guide book
 # The new-player guide as an in-game written book: handed to brand-new
@@ -194,6 +196,77 @@ feller:
   exhaustion-per-log: 0.01 # hunger exhaustion added per felled log (survival/adventure only)
   axe-materials: [WOODEN_AXE, STONE_AXE, IRON_AXE, GOLDEN_AXE, DIAMOND_AXE, NETHERITE_AXE]
 
+# ============================================================ Phase 5: livestock
+# Animal husbandry for the Farmer job (Tyler's order 2026-11-27 22:02).
+# The provenance law: an animal pays ONLY when a player bred it - the
+# offspring of a player breeding is tagged (persistent data: provenance,
+# breeder of record, unpaid raising credit), and everything untagged
+# (wild, spawner, spawn-egg, shop animals) earns NOTHING for any
+# livestock activity, exactly as player-placed blocks earn nothing for
+# crops. A wild adult never gains provenance itself; its player-bred
+# offspring carry it. All money runs through JobsModule.earn (Farmer):
+# the multiclass multiplier, the 1,000/day cap and overflow-to-XP are
+# the jobs module's locked rules, applied unchanged. Base Farming XP
+# runs through SkillsModule.awardXp. All values below are DESIGN
+# DEFAULTS for the tuning pass, not Tyler-locked numbers.
+livestock:
+  mature-check-seconds: 30   # how often loaded animals are scanned for grown-up
+                             # provenance babies whose raising credit falls due
+  milk-cooldown-seconds: 300 # per-animal milking pay cooldown. Vanilla milking has
+                             # NO built-in cooldown - without this gate one cow is
+                             # a money printer. In-memory anti-spam gate, not
+                             # economy state (a restart resetting it is harmless).
+  shear-cooldown-seconds: 120  # per-animal shearing pay cooldown (wool regrowth
+                               # is the natural gate; this backs it up)
+  # Money per activity, per entity type. DEFAULT covers unlisted species.
+  rates:
+    breed:                   # paid to the breeding player; the feed was really eaten
+      DEFAULT: 0.50
+    raise:                   # paid to the breeder of record when a bred baby grows up
+      DEFAULT: 1.00
+    shear:                   # sheep only
+      SHEEP: 0.30
+    milk:                    # cow / mooshroom / goat, adults only, cooldown above
+      DEFAULT: 0.30
+    eggs:                    # collecting an egg laid by a provenance chicken
+      CHICKEN: 0.25
+    slaughter:               # provenance ADULTS only - a newborn is worth nothing
+      COW: 2.00
+      MOOSHROOM: 2.00
+      HORSE: 2.00
+      CAMEL: 2.00
+      PIG: 1.50
+      SHEEP: 1.50
+      GOAT: 1.50
+      DONKEY: 1.50
+      CHICKEN: 0.75
+      RABBIT: 0.75
+      DEFAULT: 1.00
+  # Base Farming XP per activity (the skills module's awardXp path).
+  xp:
+    breed:
+      DEFAULT: 6
+    raise:
+      DEFAULT: 10
+    shear:
+      SHEEP: 3
+    milk:
+      DEFAULT: 3
+    eggs:
+      CHICKEN: 2
+    slaughter:
+      COW: 8
+      MOOSHROOM: 8
+      HORSE: 8
+      CAMEL: 8
+      PIG: 6
+      SHEEP: 6
+      GOAT: 6
+      DONKEY: 6
+      CHICKEN: 4
+      RABBIT: 4
+      DEFAULT: 5
+
 # ============================================================ Phase 3: skills
 # Six passive skills, 1:1 with the jobs. Base XP from the first swing
 # (Decision 1); past the jobs money cap, overflow lands here at the bonus
@@ -302,6 +375,22 @@ skills:
       BAMBOO: 1
       KELP: 1
       KELP_PLANT: 1
+      # Livestock (Phase 5): entity-type rows price the POST-CAP overflow
+      # of livestock actions (the jobs module passes the entity type as
+      # the overflow action key), at the species' slaughter XP. Base
+      # livestock XP is per-activity in the livestock.xp tables above -
+      # these rows are never read by the block handlers (entity names
+      # are not materials).
+      COW: 8
+      MOOSHROOM: 8
+      HORSE: 8
+      CAMEL: 8
+      PIG: 6
+      SHEEP: 6
+      GOAT: 6
+      DONKEY: 6
+      CHICKEN: 4
+      RABBIT: 4
     fishing:
       COD: 5
       SALMON: 8

@@ -117,3 +117,89 @@ is a deliberate cascade, and the ENTIRE tree counts in jobs/skills.
   (Woodcutting) plus the double-log perk roll - no faked events, no
   per-fell credit cap; only the standing limits apply (placed exclusion,
   daily cap, overflow, multiclass multiplier).
+
+## Phase 5 (v1.7.0): Livestock (package com.argutus.core.livestock)
+
+Tyler's order 2026-11-27 22:02: "add livestock to farming." Animal
+husbandry joins the Farmer job and the Farming skill, mirroring the
+crop side's patterns and discipline exactly - same earn path
+(JobsModule.earn under Job.FARMER: multiclass multiplier, 1,000/day
+cap, overflow to Farming XP), same base-XP path (SkillsModule.awardXp
+under Skill.FARMING). Money requires Farmer membership (JobBook rule,
+same as crops); base Farming XP does not (same as crops). No new
+economy state: provenance lives on the animals themselves (below).
+
+### Provenance law (the heart of it)
+
+- Provenance is created ONLY at a player breeding: when a player feeds
+  two animals into a successful breed (EntityBreedEvent with a player
+  breeder), the offspring is tagged in its persistent data:
+  `livestock_farmer` (byte), `livestock_breeder` (the breeding
+  player's UUID), `livestock_raised_unpaid` (byte, babies only).
+  The tag is the animal's papers; it survives restarts, chunk unloads
+  and cross-server travel with the entity.
+- Everything without the tag earns NOTHING - no money, no XP - for
+  every livestock activity: animals from spawners, spawn eggs, shop
+  purchases and wild spawns, exactly as player-placed blocks earn
+  nothing on the crop side. A wild-caught adult NEVER gains provenance
+  itself (strict reading); its value is as breeding stock - its
+  player-bred offspring carry provenance, and so does their offspring
+  chain when a player breeds them in turn.
+- The breeding event is the feed receipt: vanilla consumes the diet
+  item when an animal enters love mode, and the breed event only
+  fires after both parents were fed, so a paid breeding always cost
+  real feed. No separate feed ledger is kept or needed.
+
+### Activities (rates in config `livestock.rates` / `livestock.xp`,
+per activity per entity type, DEFAULT row per activity)
+
+- **Breed** - paid to the breeding player on EntityBreedEvent, keyed
+  by the offspring's type. The offspring is tagged (above) in the
+  same handler.
+- **Raise** - a tagged baby carries `livestock_raised_unpaid`; when
+  it reaches adulthood the credit goes to the BREEDER OF RECORD (the
+  husbandry investment maturing - not to whoever happens to be
+  nearby). Credited by a light periodic scan of loaded animals
+  (`livestock.mature-check-seconds`), piggybacked whenever the animal
+  is next handled in a paying interaction (bred as a parent, shorn,
+  milked, slaughtered), or at the animal's death if it matured
+  unobserved and the breeder is online then; if the breeder is
+  offline in all those moments the credit lapses with the animal.
+  Activity payouts otherwise go to the acting player, as everywhere
+  else in jobs/skills.
+- **Shear** - PlayerShearEntityEvent, sheep only, tagged adults and
+  juveniles alike (wool is wool). A per-animal cooldown
+  (`livestock.shear-cooldown-seconds`) backs up wool regrowth as the
+  natural gate.
+- **Milk** - right-click with a bucket on a tagged adult cow,
+  mooshroom or goat. Vanilla milking has NO built-in cooldown, so a
+  per-animal cooldown (`livestock.milk-cooldown-seconds`) is the
+  anti-farm gate; without it one cow is a money printer.
+- **Eggs** - a tagged chicken's laid egg is tagged on the item entity
+  (`livestock_egg`) when it drops; the player who picks it up is paid
+  the collection rate. If a platform build ever stops firing the
+  drop event for egg-laying, eggs simply never pay - fail-closed,
+  never fail-open.
+- **Slaughter** - EntityDeathEvent, tagged ADULT killed by a player.
+  Babies pay nothing: a newborn is worth nothing, a raised adult is
+  the product. An unpaid raise credit settles first (above).
+
+Cooldowns are in-memory per animal (they are anti-spam gates, not
+economy state; a restart resetting them is harmless). Vanilla drops,
+meat, leather and the Farming double-yield perk are untouched - the
+perk stays a block/fishing mechanic, livestock drops are vanilla's.
+
+### Surfaces (Interface Law)
+
+- GUI: `/livestock` opens the livestock panel (chest GUI, house
+  holder pattern): Herd view (your tagged animals among loaded
+  entities, per species, adults/young), Rates view (the activity
+  rate table), Rules view (the provenance law in short form).
+- Text parity: `/livestock status` prints the Herd view,
+  `/livestock rates` the Rates view, `/livestock rules` the Rules
+  view; `/livestock gui` opens the panel. Tab completion throughout.
+  Console gets the text views' usage/error behaviour, as with /jobs.
+- Admin/RCON: `/core reload` refreshes livestock config (module
+  reload), enable log reports the toggle - the same thin admin
+  surface jobs and skills ship. No livestock-specific admin command.
+- Permission: argutuscore.livestock, default true.

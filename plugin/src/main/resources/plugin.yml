@@ -1,9 +1,9 @@
 name: ArgutusCore
-version: 1.6.0
+version: 1.7.0
 main: com.argutus.core.ArgutusCore
 api-version: '1.21'
 author: Gord (for Argutus Gaming)
-description: House core plugin - essentials module (homes, tpa, warps, back, msg, afk), jobs module (Vault-paid jobs), skills module (passive skills fed by base XP and jobs overflow), feller module (tree felling; every felled log pays and grants Woodcutting credit), guide module (new-player guide book, /guide and first-join gift), market module (/market chest GUI over DivinityEconomy) and blueprints module (/core blueprint - building design library with capture, sharing, export/import, faction approvals and author royalties).
+description: House core plugin - essentials module (homes, tpa, warps, back, msg, afk), jobs module (Vault-paid jobs), skills module (passive skills fed by base XP and jobs overflow), feller module (tree felling; every felled log pays and grants Woodcutting credit), guide module (new-player guide book, /guide and first-join gift), market module (/market chest GUI over DivinityEconomy), livestock module (Phase 5 animal husbandry for the Farmer job - provenance-tagged herds) and blueprints module (/core blueprint - building design library with capture, sharing, export/import, faction approvals and author royalties).
 softdepend: [Vault, DivinityEconomy, PlaceholderAPI]
 commands:
   annals:
@@ -17,6 +17,10 @@ commands:
     description: Jobs - join jobs, check earnings and stats
     usage: /jobs [join <job> | leave <job> | stats]
     permission: argutuscore.jobs
+  livestock:
+    description: Livestock - your provenance herd, husbandry rates and the provenance rules
+    usage: /livestock [status | rates | rules | gui]
+    permission: argutuscore.livestock
   skills:
     description: Skills - your six skill levels and progress
     usage: /skills
@@ -135,6 +139,9 @@ permissions:
     default: true
   argutuscore.skills:
     description: Use /skills and /skill
+    default: true
+  argutuscore.livestock:
+    description: Use /livestock (herd panel, status, rates, rules)
     default: true
   argutuscore.feller:
     description: Tree felling - break a tree's log with an axe and the whole tree cascades down

@@ -29,6 +29,15 @@ tuning numbers in config — no recompiles to rebalance):
   checksum-sealed export/import, faction approvals for NPC builders,
   and author royalties. See "Blueprints" below. `blueprints.enabled:
   false` turns the whole module off.
+- **Livestock** — animal husbandry for the Farmer job (Phase 5): breeding,
+  raising, shearing, milking, egg collection and slaughter pay Farmer
+  money and Farming XP, but ONLY on animals a player bred — the
+  offspring of a player breeding is tagged with provenance (persistent
+  entity data: provenance flag, breeder of record, unpaid raising
+  credit), and wild, spawner, spawn-egg and shop animals earn nothing,
+  the crop side's placed-block rule applied to animals. `/livestock`
+  opens the herd panel (GUI) with text twins (`status`, `rates`,
+  `rules`). `modules.livestock.enabled: false` turns the module off.
 - **Market** — `/market` opens a chest GUI over DivinityEconomy's market:
   a Sell view of what you are carrying (click sells a stack, shift-click
   sells all of it, plus a Sell Everything button) and a paginated Buy
@@ -178,6 +187,12 @@ ineligible / zero, never an exception.
 
 ## Versions
 
+- **1.7.0** — Paper 26.3 build (`plugin/`); adds the livestock module
+  (`/livestock`: provenance-tagged animal husbandry for the Farmer job —
+  breeding, raising, shearing, milking, eggs and slaughter; wild,
+  spawner, spawn-egg and shop animals earn nothing).
+- **1.7.0-hybrid1** — hybrid 1.21.1 build (`plugin-hybrid-1.21.1/`);
+  same livestock module for the Youer server.
 - **1.6.0** — Paper 26.3 build (`plugin/`); adds the blueprint service
   (`/core blueprint`: registry, capture, sharing, export/import,
   faction approvals, royalties) and a Blueprints guide page (29 pages).

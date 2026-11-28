@@ -7,6 +7,7 @@ import com.argutus.core.essentials.EssentialsModule;
 import com.argutus.core.feller.FellerModule;
 import com.argutus.core.guide.GuideModule;
 import com.argutus.core.jobs.JobsModule;
+import com.argutus.core.livestock.LivestockModule;
 import com.argutus.core.market.MarketModule;
 import com.argutus.core.module.CoreModule;
 import com.argutus.core.skills.SkillsModule;
@@ -59,6 +60,12 @@ public class ArgutusCore extends JavaPlugin {
         // SkillsModule and credit every felled log through them.
         if (getConfig().getBoolean("modules.feller.enabled", true)) {
             register(new FellerModule(this));
+        }
+        // Livestock registers after jobs + skills for the same reason:
+        // it credits Farmer money and Farming XP through them and tags
+        // provenance on the animals themselves.
+        if (getConfig().getBoolean("modules.livestock.enabled", true)) {
+            register(new LivestockModule(this));
         }
         // Guide registers last: pure presentation (the new-player book),
         // nothing depends on it. It is gated by its own top-level
