@@ -1,5 +1,5 @@
 name: ArgutusCore
-version: 1.7.0
+version: 1.7.1
 main: com.argutus.core.ArgutusCore
 api-version: '1.21'
 author: Gord (for Argutus Gaming)

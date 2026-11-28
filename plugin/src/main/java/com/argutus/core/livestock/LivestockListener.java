@@ -107,13 +107,26 @@ public class LivestockListener implements Listener {
         item.getPersistentDataContainer().set(module.eggKey(), PersistentDataType.BYTE, (byte) 1);
     }
 
+    /**
+     * Eggs actually taken in one pickup: the item stack's size minus
+     * what the event leaves behind, floored at 0 (audit B-2.1). Laid
+     * eggs merge into stacks on the ground, so a pickup event can move
+     * anywhere from 0 to a full stack of eggs - the payout prices the
+     * eggs taken, never the event itself.
+     */
+    static int eggsTaken(int stackAmount, int remaining) {
+        return Math.max(0, stackAmount - remaining);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEggPickup(EntityPickupItemEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         Item item = event.getItem();
         if (item.getItemStack().getType() != Material.EGG) return;
         if (!item.getPersistentDataContainer().has(module.eggKey(), PersistentDataType.BYTE)) return;
-        module.credit(player, LivestockRates.Activity.EGGS, "CHICKEN");
+        int taken = eggsTaken(item.getItemStack().getAmount(), event.getRemaining());
+        if (taken <= 0) return;
+        module.credit(player, LivestockRates.Activity.EGGS, "CHICKEN", taken);
     }
 
     // ------------------------------------------------------------- slaughter

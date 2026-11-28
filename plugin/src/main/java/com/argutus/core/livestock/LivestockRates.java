@@ -77,6 +77,16 @@ public class LivestockRates {
         return rate(activity, entityKey) > 0;
     }
 
+    /**
+     * Payout for {@code times} repetitions of one activity in a single
+     * event (e.g. N eggs taken in one pickup): the per-unit rate scaled
+     * by the count, with a non-positive count paying nothing.
+     */
+    public double payout(Activity activity, String entityKey, int times) {
+        if (times <= 0) return 0;
+        return rate(activity, entityKey) * times;
+    }
+
     /** One activity's rows (entity name -> rate), sorted by name; empty when unconfigured. */
     public Map<String, Double> table(Activity activity) {
         Map<String, Double> table = tables.get(activity);

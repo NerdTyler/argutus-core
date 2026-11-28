@@ -151,7 +151,7 @@ economy state: provenance lives on the animals themselves (below).
   real feed. No separate feed ledger is kept or needed.
 
 ### Activities (rates in config `livestock.rates` / `livestock.xp`,
-per activity per entity type, DEFAULT row per activity)
+per activity per entity type; since v1.7.1 breed/raise/slaughter list farm stock explicitly with no DEFAULT row - see the v1.7.1 section)
 
 - **Breed** - paid to the breeding player on EntityBreedEvent, keyed
   by the offspring's type. The offspring is tagged (above) in the
@@ -203,3 +203,44 @@ perk stays a block/fishing mechanic, livestock drops are vanilla's.
   reload), enable log reports the toggle - the same thin admin
   surface jobs and skills ship. No livestock-specific admin command.
 - Permission: argutuscore.livestock, default true.
+
+## v1.7.1: Balance-audit fix pass (2026-11-27)
+
+Three fixes from the whole-economy balance audit; no player-facing
+surface changed (no new commands, menus or messages - Interface-Law
+parity is trivially unchanged).
+
+- **Eggs priced per egg taken (audit B-2.1).** `LivestockListener`
+  egg pickup now credits `max(0, stackAmount - event.getRemaining())`
+  times the per-egg rate, for money and XP alike
+  (`LivestockRates.payout`, `LivestockModule.credit(..., times)`).
+  A merged stack of 16 picked up whole pays 16x; a partial pickup pays
+  only the eggs taken; the remaining-based math floors at 0. The
+  architecture is unchanged: the tag still lives on the item ENTITY,
+  hoppers still pay nothing, and a collected egg still can never be
+  re-dropped for repeat pay (fail-closed edges preserved).
+- **Explicit farm-stock rate rows (audit B-4.2).** In the bundled
+  config, `livestock.rates` and `livestock.xp` breed/raise/slaughter
+  no longer carry DEFAULT rows; the intended stock (cow, mooshroom,
+  pig, sheep, goat, chicken, rabbit, horse, donkey, camel) is listed
+  explicitly at exactly its 1.7.0 values. Species with no row resolve
+  to 0, so zero-feed-cost species - bees (flowers), turtles
+  (seagrass), pandas (bamboo), foxes, wolves, cats, axolotls... -
+  pay nothing across breed/raise/slaughter, money or XP. Milk keeps
+  its DEFAULT (its handler only ever fires for cow/mooshroom/goat);
+  shear and eggs were already single-species rows.
+- **Cross-plugin daily-counter API (supports audit A-1 in
+  ArgutusCompanies).** `JobsModule.earnThroughDailyCounter(Player,
+  Job, double amount, String actionKey)` - plus a String job-id
+  overload (`Job#id()` values) for reflective callers that cannot
+  load the enum - earns through the shared Jobs daily counter with
+  the full standing discipline: joined-job membership gate, the
+  multiclass multiplier (1.0 / 0.7 / 0.45), the ONE shared 1,000/day
+  cap across all jobs and all callers, and post-cap overflow to the
+  job's banked skill XP (converted live by the skills module when
+  active). It returns the money actually paid (post-multiplier,
+  capped at the day's remaining room; 0 for non-members, bad input,
+  or a full cap - overflow still banks in the cap case). External
+  plugins reach it reflectively via `ArgutusCore#modules()` -> the
+  module named "jobs" -> this method, the house hook pattern. The
+  locked numbers are applied by the API, never moved.

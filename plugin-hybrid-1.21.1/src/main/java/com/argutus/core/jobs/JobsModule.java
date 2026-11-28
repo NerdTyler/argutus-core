@@ -287,6 +287,11 @@ public class JobsModule implements CoreModule {
      * post-cap action routes there.
      */
     public void earn(Player player, Job job, double baseRate, String actionKey) {
+        earnInternal(player, job, baseRate, actionKey);
+    }
+
+    /** The earn path itself, returning the split outcome (money vs overflow XP). */
+    private JobBook.EarnOutcome earnInternal(Player player, Job job, double baseRate, String actionKey) {
         JobBook.EarnOutcome outcome = book.earn(
                 player.getUniqueId(), job, baseRate, today(), dailyCap, multipliers);
         double xpForNote = outcome.xp();
@@ -302,6 +307,48 @@ public class JobsModule implements CoreModule {
                     : "+" + trimNumber(xpForNote) + (routed ? " XP (" : " XP banked (") + job.displayName() + ")";
             player.sendActionBar(Component.text(note, NamedTextColor.GOLD));
         }
+        return outcome;
+    }
+
+    // ------------------------------------------- cross-plugin counter API
+
+    /**
+     * CROSS-PLUGIN API (v1.7.1, audit A-1): earn through the shared Jobs
+     * daily counter from another Argutus plugin. This is the exact same
+     * discipline as every in-house earn - the player's joined-job
+     * membership gate, the anti-multiclass multiplier (100/70/45), the
+     * shared 1,000/day cap (ONE counter across all jobs and all
+     * callers), and post-cap overflow routed to the job's skill bucket
+     * as banked XP (converted live by the skills module when active).
+     * The locked numbers are applied, never moved, by this API.
+     *
+     * <p>External plugins reach this reflectively, the house hook
+     * pattern: {@code ArgutusCore#modules()} -> the module whose
+     * {@code name()} is {@code "jobs"} -> this method.
+     * {@code amount} is the pre-multiplier base amount, exactly like
+     * {@link #earn(Player, Job, double, String)}; {@code actionKey}
+     * names the action for overflow-XP pricing (may be null).
+     *
+     * @return the money actually paid (post-multiplier, capped at the
+     *         day's remaining room); 0 when the player has not joined
+     *         the job, the amount is non-positive, or the cap is full
+     *         (in the cap case the overflow still banks as XP).
+     */
+    public double earnThroughDailyCounter(Player player, Job job, double amount, String actionKey) {
+        if (player == null || job == null || amount <= 0) return 0;
+        return earnInternal(player, job, amount, actionKey).money();
+    }
+
+    /**
+     * String-job-id form of {@link #earnThroughDailyCounter(Player, Job, double, String)},
+     * for reflective callers that cannot load the {@link Job} enum:
+     * {@code jobId} is a {@link Job#id()} value ("miner", "farmer", ...).
+     * An unknown id pays 0.
+     */
+    public double earnThroughDailyCounter(Player player, String jobId, double amount, String actionKey) {
+        Job job = Job.byId(jobId).orElse(null);
+        if (job == null) return 0;
+        return earnThroughDailyCounter(player, job, amount, actionKey);
     }
 
     // -------------------------------------------------------------- settling

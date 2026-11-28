@@ -535,12 +535,37 @@ livestock:
                              # economy state (a restart resetting it is harmless).
   shear-cooldown-seconds: 120  # per-animal shearing pay cooldown (wool regrowth
                                # is the natural gate; this backs it up)
-  # Money per activity, per entity type. DEFAULT covers unlisted species.
+  # Money per activity, per entity type. Breed/raise/slaughter carry
+  # EXPLICIT rows only for true farm stock and deliberately NO DEFAULT
+  # row (audit B-4.2, v1.7.1): a species with no row pays 0, so animals
+  # whose feed costs nothing - bees (flowers), turtles (seagrass),
+  # pandas (bamboo), foxes, wolves, cats, axolotls, sniffers... - can
+  # never pay through a fallback. That is the provenance law's real-feed
+  # discipline expressed in the table. Milk keeps its DEFAULT because
+  # the milk handler itself only ever fires for cow/mooshroom/goat.
   rates:
     breed:                   # paid to the breeding player; the feed was really eaten
-      DEFAULT: 0.50
+      COW: 0.50
+      MOOSHROOM: 0.50
+      PIG: 0.50
+      SHEEP: 0.50
+      GOAT: 0.50
+      CHICKEN: 0.50
+      RABBIT: 0.50
+      HORSE: 0.50
+      DONKEY: 0.50
+      CAMEL: 0.50
     raise:                   # paid to the breeder of record when a bred baby grows up
-      DEFAULT: 1.00
+      COW: 1.00
+      MOOSHROOM: 1.00
+      PIG: 1.00
+      SHEEP: 1.00
+      GOAT: 1.00
+      CHICKEN: 1.00
+      RABBIT: 1.00
+      HORSE: 1.00
+      DONKEY: 1.00
+      CAMEL: 1.00
     shear:                   # sheep only
       SHEEP: 0.30
     milk:                    # cow / mooshroom / goat, adults only, cooldown above
@@ -558,13 +583,32 @@ livestock:
       DONKEY: 1.50
       CHICKEN: 0.75
       RABBIT: 0.75
-      DEFAULT: 1.00
   # Base Farming XP per activity (the skills module's awardXp path).
+  # Same explicit-stock rule as the money tables: no DEFAULT rows on
+  # breed/raise/slaughter, so zero-feed-cost species earn no XP either.
   xp:
     breed:
-      DEFAULT: 6
+      COW: 6
+      MOOSHROOM: 6
+      PIG: 6
+      SHEEP: 6
+      GOAT: 6
+      CHICKEN: 6
+      RABBIT: 6
+      HORSE: 6
+      DONKEY: 6
+      CAMEL: 6
     raise:
-      DEFAULT: 10
+      COW: 10
+      MOOSHROOM: 10
+      PIG: 10
+      SHEEP: 10
+      GOAT: 10
+      CHICKEN: 10
+      RABBIT: 10
+      HORSE: 10
+      DONKEY: 10
+      CAMEL: 10
     shear:
       SHEEP: 3
     milk:
@@ -582,7 +626,6 @@ livestock:
       DONKEY: 6
       CHICKEN: 4
       RABBIT: 4
-      DEFAULT: 5
 
 # ============================================================ Phase 3: skills
 # Six passive skills, 1:1 with the jobs. Base XP from the first swing

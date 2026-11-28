@@ -231,14 +231,25 @@ public class LivestockModule implements CoreModule {
      * overflow action key, priced by the skills.xp.farming entity rows.
      */
     public void credit(Player player, LivestockRates.Activity activity, String entityType) {
+        credit(player, activity, entityType, 1);
+    }
+
+    /**
+     * Credits one husbandry activity {@code times} times over - the
+     * per-unit money and XP rates scaled by the count (egg pickups pay
+     * per egg actually taken, audit B-2.1). A non-positive count
+     * credits nothing.
+     */
+    public void credit(Player player, LivestockRates.Activity activity, String entityType, int times) {
+        if (times <= 0) return;
         if (jobsModule != null) {
-            double money = moneyRates.rate(activity, entityType);
+            double money = moneyRates.payout(activity, entityType, times);
             if (money > 0) {
                 jobsModule.earn(player, Job.FARMER, money, entityType);
             }
         }
         if (skillsModule != null) {
-            double xp = xpRates.rate(activity, entityType);
+            double xp = xpRates.payout(activity, entityType, times);
             if (xp > 0) {
                 skillsModule.awardXp(player, Skill.FARMING, xp);
             }
