@@ -32,8 +32,10 @@ import java.util.UUID;
 /**
  * Jobs module (Phase 2): six jobs paying flat rates through Vault into the
  * server economy, with Tyler's locked design - anti-multiclass payout
- * penalty, 24h job-change cooldown, daily money cap with overflow-XP
- * banking, placed-block anti-farm tracker, spawner fraction + bounty.
+ * penalty, daily money cap with overflow-XP banking, placed-block
+ * anti-farm tracker, spawner fraction + bounty. Membership changes use
+ * the 2026-11-28 model (initial selection all at once, then one swap
+ * per Detroit day), which superseded the original 24h change cooldown.
  *
  * Payouts accumulate silently in the JobBook and settle into Vault on an
  * interval (and on quit/disable). No per-action chat spam, ever.
@@ -73,7 +75,6 @@ public class JobsModule implements CoreModule {
     // Cached config values (refreshed by readConfig on enable/reload).
     private int maxJobs = 3;
     private List<Double> multipliers = List.of(1.0, 0.7, 0.45);
-    private long cooldownMillis = 24L * 60 * 60 * 1000;
     private double dailyCap = 1000;
     private double spawnerFraction = 0.10;
     private double spawnerBounty = 500;
@@ -120,7 +121,9 @@ public class JobsModule implements CoreModule {
         loadLegacy();
         loadTracker();
 
-        JobsCommands commands = new JobsCommands(this);
+        JobsMenus menus = new JobsMenus(this);
+        plugin.getServer().getPluginManager().registerEvents(menus, plugin);
+        JobsCommands commands = new JobsCommands(this, menus);
         if (plugin.getCommand("jobs") != null) {
             plugin.getCommand("jobs").setExecutor(commands);
             plugin.getCommand("jobs").setTabCompleter(commands);
@@ -155,8 +158,10 @@ public class JobsModule implements CoreModule {
     public List<String> helpLines() {
         return List.of(
                 "/jobs - your jobs, today's earnings vs the cap, banked XP",
-                "/jobs join <job> - join a job (max in config; changes have a cooldown)",
-                "/jobs leave <job> - leave a job",
+                "/jobs menu - pick your jobs in the GUI (up to " + maxJobs + " at once)",
+                "/jobs join <job> / /jobs leave <job> - change jobs (first pick is free; after that, one swap per day)",
+                "/jobs swap <old> <new> - swap one job for another (your one daily change)",
+                "/jobs confirm - lock in your initial job picks",
                 "/jobs stats - lifetime actions and earnings per job",
                 "Jobs: miner, woodcutter, digger, farmer, fisher, hunter");
     }
@@ -167,7 +172,9 @@ public class JobsModule implements CoreModule {
         maxJobs = plugin.getConfig().getInt("jobs.max-jobs", 3);
         List<Double> configured = plugin.getConfig().getDoubleList("jobs.multipliers");
         if (!configured.isEmpty()) multipliers = List.copyOf(configured);
-        cooldownMillis = Math.round(plugin.getConfig().getDouble("jobs.change-cooldown-hours", 24) * 3_600_000L);
+        // jobs.change-cooldown-hours is retired (2026-11-28 ruling): the
+        // rolling 24h change cooldown no longer exists and the key, if a
+        // live config still carries it, is ignored.
         dailyCap = plugin.getConfig().getDouble("jobs.daily-cap", 1000);
         spawnerFraction = plugin.getConfig().getDouble("jobs.spawner-fraction", 0.10);
         spawnerBounty = plugin.getConfig().getDouble("jobs.spawner-bounty", 500);
@@ -234,8 +241,8 @@ public class JobsModule implements CoreModule {
         return maxJobs;
     }
 
-    public long cooldownMillis() {
-        return cooldownMillis;
+    public ArgutusCore plugin() {
+        return plugin;
     }
 
     public double dailyCap() {
@@ -484,27 +491,44 @@ public class JobsModule implements CoreModule {
                 Job.byId(jobId).ifPresent(job -> earnings.put(job, earningsSection.getDouble(jobId)));
             }
         }
-        LocalDate day = null;
-        String dayText = section.getString("day");
-        if (dayText != null) {
-            try {
-                day = LocalDate.parse(dayText);
-            } catch (DateTimeParseException ignored) {
-                day = null;
-            }
+        LocalDate day = parseDate(section.getString("day"));
+        LocalDate lastSwap = parseDate(section.getString("last-swap"));
+        // Selection-commit latch (2026-11-28 model). Records written
+        // before it existed carry no key: derive it - any player with a
+        // job history under the old rules (jobs held, a recorded change,
+        // or earnings) already made their selection and is committed;
+        // only a truly fresh record starts in initial selection.
+        boolean committed;
+        if (section.contains("selection-committed")) {
+            committed = section.getBoolean("selection-committed");
+        } else {
+            committed = !jobs.isEmpty()
+                    || section.getLong("last-change") > 0
+                    || section.getDouble("earned-today") > 0
+                    || earnings.values().stream().anyMatch(v -> v > 0);
         }
         JobBook.PlayerData data = new JobBook.PlayerData();
-        data.restore(jobs, section.getLong("last-change"), day,
+        data.restore(jobs, committed, lastSwap, day,
                 section.getDouble("earned-today"), section.getDouble("pending"),
                 bankedXp, actions, earnings);
         return data;
+    }
+
+    private static LocalDate parseDate(String text) {
+        if (text == null) return null;
+        try {
+            return LocalDate.parse(text);
+        } catch (DateTimeParseException ignored) {
+            return null;
+        }
     }
 
     private static void writePlayer(ConfigurationSection section, JobBook.PlayerData data) {
         List<String> jobIds = new ArrayList<>();
         for (Job job : data.jobs()) jobIds.add(job.id());
         section.set("jobs", jobIds);
-        section.set("last-change", data.lastChangeMillis());
+        section.set("selection-committed", data.selectionCommitted());
+        section.set("last-swap", data.lastSwapDate() != null ? data.lastSwapDate().toString() : null);
         section.set("day", data.day() != null ? data.day().toString() : null);
         section.set("earned-today", data.earnedToday());
         section.set("pending", data.pending());

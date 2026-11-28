@@ -11,8 +11,17 @@ import java.util.UUID;
 
 /**
  * Pure jobs bookkeeping (no Bukkit types): membership with the
- * anti-multiclass payout penalty, the job-change cooldown, the daily money
- * cap, and overflow-XP banking past the cap.
+ * anti-multiclass payout penalty, the daily money cap, and overflow-XP
+ * banking past the cap.
+ *
+ * Membership changes follow Tyler's 2026-11-28 ruling, which supersedes
+ * the original rolling 24h change cooldown: a player who has never
+ * committed a job set is in INITIAL SELECTION and may join/leave/swap
+ * freely (up to the max-jobs cap) until the selection is committed -
+ * explicitly via confirm, or implicitly the first time they earn from a
+ * job. After that, any membership change (swap, add into an empty slot,
+ * or drop) consumes the player's ONE change for that day; the day is the
+ * caller's Detroit date, the same boundary as the daily money cap.
  *
  * Money flow: an earning action pays rate x multiplier. Up to the daily cap
  * the pay accumulates as "pending" (settled into Vault by the module on an
@@ -27,12 +36,13 @@ public class JobBook {
     }
 
     public enum ChangeResult {
-        OK, ALREADY_MEMBER, NOT_MEMBER, MAX_JOBS, ON_COOLDOWN
+        OK, ALREADY_MEMBER, NOT_MEMBER, MAX_JOBS, SWAP_USED
     }
 
     public static class PlayerData {
         private final Set<Job> jobs = EnumSet.noneOf(Job.class);
-        private long lastChangeMillis;
+        private boolean selectionCommitted;
+        private LocalDate lastSwapDate;
         private LocalDate day;
         private double earnedToday;
         private double pending;
@@ -44,8 +54,14 @@ public class JobBook {
             return jobs;
         }
 
-        public long lastChangeMillis() {
-            return lastChangeMillis;
+        /** True once the initial all-at-once selection has been committed. */
+        public boolean selectionCommitted() {
+            return selectionCommitted;
+        }
+
+        /** Detroit date of the last post-initial membership change, or null. */
+        public LocalDate lastSwapDate() {
+            return lastSwapDate;
         }
 
         public LocalDate day() {
@@ -73,12 +89,14 @@ public class JobBook {
         }
 
         /** Replaces all state (used when loading persisted data). */
-        void restore(Set<Job> jobs, long lastChangeMillis, LocalDate day, double earnedToday,
+        void restore(Set<Job> jobs, boolean selectionCommitted, LocalDate lastSwapDate,
+                     LocalDate day, double earnedToday,
                      double pending, Map<String, Double> bankedXp,
                      Map<Job, Long> lifetimeActions, Map<Job, Double> lifetimeEarnings) {
             this.jobs.clear();
             this.jobs.addAll(jobs);
-            this.lastChangeMillis = lastChangeMillis;
+            this.selectionCommitted = selectionCommitted;
+            this.lastSwapDate = lastSwapDate;
             this.day = day;
             this.earnedToday = earnedToday;
             this.pending = pending;
@@ -132,34 +150,101 @@ public class JobBook {
         return multipliers.get(Math.min(joinedCount, multipliers.size()) - 1);
     }
 
-    public ChangeResult join(UUID player, Job job, long nowMillis, int maxJobs, long cooldownMillis) {
+    /**
+     * True while the player is still in their initial all-at-once
+     * selection: membership changes are free and consume nothing.
+     */
+    public static boolean inInitialSelection(PlayerData data) {
+        return !data.selectionCommitted;
+    }
+
+    /** True when the player may still make a membership change today. */
+    public static boolean swapAvailable(PlayerData data, LocalDate today) {
+        return data.lastSwapDate == null || data.lastSwapDate.isBefore(today);
+    }
+
+    private static void consumeSwap(PlayerData data, LocalDate today) {
+        data.lastSwapDate = today;
+    }
+
+    /**
+     * Commits the initial selection (the GUI Confirm button / /jobs
+     * confirm). Returns true when this call closed an open selection.
+     * Committing never consumes the daily swap.
+     */
+    public boolean confirmSelection(UUID player) {
+        PlayerData data = data(player);
+        if (data.selectionCommitted) return false;
+        data.selectionCommitted = true;
+        return true;
+    }
+
+    public ChangeResult join(UUID player, Job job, LocalDate today, int maxJobs) {
         PlayerData data = data(player);
         if (data.jobs.contains(job)) return ChangeResult.ALREADY_MEMBER;
         if (data.jobs.size() >= maxJobs) return ChangeResult.MAX_JOBS;
-        if (onCooldown(data, nowMillis, cooldownMillis)) return ChangeResult.ON_COOLDOWN;
+        if (!data.selectionCommitted) {
+            // Initial selection: free, and does not consume the daily swap.
+            data.jobs.add(job);
+            return ChangeResult.OK;
+        }
+        if (!swapAvailable(data, today)) return ChangeResult.SWAP_USED;
         data.jobs.add(job);
-        data.lastChangeMillis = nowMillis;
+        consumeSwap(data, today);
         return ChangeResult.OK;
     }
 
-    public ChangeResult leave(UUID player, Job job, long nowMillis, long cooldownMillis) {
+    public ChangeResult leave(UUID player, Job job, LocalDate today) {
         PlayerData data = data(player);
         if (!data.jobs.contains(job)) return ChangeResult.NOT_MEMBER;
-        if (onCooldown(data, nowMillis, cooldownMillis)) return ChangeResult.ON_COOLDOWN;
+        if (!data.selectionCommitted) {
+            data.jobs.remove(job);
+            return ChangeResult.OK;
+        }
+        if (!swapAvailable(data, today)) return ChangeResult.SWAP_USED;
         data.jobs.remove(job);
-        data.lastChangeMillis = nowMillis;
+        consumeSwap(data, today);
         return ChangeResult.OK;
     }
 
-    public static boolean onCooldown(PlayerData data, long nowMillis, long cooldownMillis) {
-        return cooldownRemainingMillis(data, nowMillis, cooldownMillis) > 0;
+    /** Swaps one held job for a new one as a single change. */
+    public ChangeResult swap(UUID player, Job oldJob, Job newJob, LocalDate today) {
+        PlayerData data = data(player);
+        if (!data.jobs.contains(oldJob)) return ChangeResult.NOT_MEMBER;
+        if (data.jobs.contains(newJob)) return ChangeResult.ALREADY_MEMBER;
+        if (!data.selectionCommitted) {
+            data.jobs.remove(oldJob);
+            data.jobs.add(newJob);
+            return ChangeResult.OK;
+        }
+        if (!swapAvailable(data, today)) return ChangeResult.SWAP_USED;
+        data.jobs.remove(oldJob);
+        data.jobs.add(newJob);
+        consumeSwap(data, today);
+        return ChangeResult.OK;
     }
 
-    /** Milliseconds until the next job change is allowed; 0 when allowed now. */
-    public static long cooldownRemainingMillis(PlayerData data, long nowMillis, long cooldownMillis) {
-        if (data.lastChangeMillis <= 0 || cooldownMillis <= 0) return 0;
-        long remaining = data.lastChangeMillis + cooldownMillis - nowMillis;
-        return Math.max(0, remaining);
+    /**
+     * Applies a whole job set at once (the GUI selection flow). During
+     * initial selection this is the commit itself: free, and it closes
+     * the selection. After that, an unchanged set is a no-op (free); a
+     * different set is the day's one change.
+     */
+    public ChangeResult selectJobs(UUID player, Set<Job> selection, LocalDate today, int maxJobs) {
+        PlayerData data = data(player);
+        if (selection.size() > maxJobs) return ChangeResult.MAX_JOBS;
+        if (!data.selectionCommitted) {
+            data.jobs.clear();
+            data.jobs.addAll(selection);
+            data.selectionCommitted = true;
+            return ChangeResult.OK;
+        }
+        if (data.jobs.equals(selection)) return ChangeResult.OK;
+        if (!swapAvailable(data, today)) return ChangeResult.SWAP_USED;
+        data.jobs.clear();
+        data.jobs.addAll(selection);
+        consumeSwap(data, today);
+        return ChangeResult.OK;
     }
 
     // --------------------------------------------------------------- earnings
@@ -174,6 +259,10 @@ public class JobBook {
         PlayerData data = data(player);
         rollover(data, today);
         if (!data.jobs.contains(job) || baseRate <= 0) return new EarnOutcome(0, 0);
+
+        // First paid work commits the initial selection: from here on,
+        // membership changes are the one-swap-per-day rule.
+        data.selectionCommitted = true;
 
         double amount = baseRate * multiplier(data.jobs.size(), multipliers);
         if (amount <= 0) return new EarnOutcome(0, 0);

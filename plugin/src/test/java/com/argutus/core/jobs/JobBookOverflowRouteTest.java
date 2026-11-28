@@ -21,7 +21,7 @@ class JobBookOverflowRouteTest {
 
     private JobBook bookAtCap(UUID player) {
         JobBook book = new JobBook();
-        book.join(player, Job.MINER, 0L, 3, 0L);
+        book.join(player, Job.MINER, DAY, 3);
         book.earn(player, Job.MINER, 1000.0, DAY, 1000.0, MULTIPLIERS); // fills the cap
         return book;
     }

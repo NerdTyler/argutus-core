@@ -36,7 +36,7 @@ class CrossPluginCounterApiTest {
         JobsModule module = new JobsModule(null);
         UUID id = UUID.randomUUID();
         Player player = fakePlayer(id);
-        module.book().join(id, Job.FARMER, 0L, 3, 0L);
+        module.book().join(id, Job.FARMER, java.time.LocalDate.of(2026, 11, 25), 3);
 
         // First call (enum form): 600 of the 1,000 cap pays in full.
         assertEquals(600.0, module.earnThroughDailyCounter(player, Job.FARMER, 600.0, "EXCHANGE"));
@@ -57,7 +57,7 @@ class CrossPluginCounterApiTest {
         JobsModule module = new JobsModule(null);
         UUID id = UUID.randomUUID();
         Player player = fakePlayer(id);
-        module.book().join(id, Job.FARMER, 0L, 3, 0L);
+        module.book().join(id, Job.FARMER, java.time.LocalDate.of(2026, 11, 25), 3);
 
         // Not a Miner: the membership gate is the jobs book's, unchanged.
         assertEquals(0.0, module.earnThroughDailyCounter(player, Job.MINER, 100.0, "EXCHANGE"));

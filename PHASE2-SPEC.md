@@ -12,8 +12,17 @@ Miner, Woodcutter, Digger, Farmer, Fisher, Hunter. (Builder is OUT — placing b
   - 1 job joined → 100% of rates
   - 2 jobs → 70%
   - 3 jobs → 45%
-- Job changes are sticky: leaving/joining has a cooldown (config, default 24h per change) so players can't rotate jobs per task to dodge the penalty.
+- Job changes are sticky: leaving/joining has a cooldown (config, default 24h per change) so players can't rotate jobs per task to dodge the penalty. **SUPERSEDED 2026-11-28 — see the amendment below.**
 - Intent: specialization + interdependence (kingdom members cover different jobs and trade).
+
+## Amendment — job selection & swaps (Tyler 2026-11-28, supersedes the Decision-1 cooldown)
+
+Verbatim ruling: "Allow jobs to be chosen all at once with a swap allowed once a day" + "Only 3 per person with reduced rate".
+
+- The rolling 24h join/leave cooldown is RETIRED (config `jobs.change-cooldown-hours` is ignored from Core 1.7.3).
+- INITIAL SELECTION: a player who has never committed a job set picks up to 3 jobs ALL AT ONCE (GUI multi-pick + Confirm, or free /jobs join/leave/swap), at no cost. The selection commits on explicit confirm or on the player's first earning action, whichever comes first, and committing never consumes the daily swap.
+- ONE SWAP PER DAY after that: any post-initial membership change (swap one-for-one, add into an empty slot, or drop a job) consumes the player's one change for that day. The day boundary is Detroit midnight — the same boundary as the daily money cap — and the swap state lives in the shared per-player file, so the rule is global across both servers.
+- UNCHANGED locked numbers: max 3 jobs per person; multipliers 100% / 70% / 45% by job count; daily money cap 1,000 with overflow to banked skill XP.
 
 ## Decision 2 — Daily cap with overflow reward (Tyler: cap yes, "start giving something else to incentivize longer play")
 - Per-player daily money cap from jobs (config, default 1000/day).
@@ -44,7 +53,7 @@ Miner, Woodcutter, Digger, Farmer, Fisher, Hunter. (Builder is OUT — placing b
 
 ## Commands
 - /jobs — your jobs, today's earnings vs cap, banked overflow XP
-- /jobs join <job> / /jobs leave <job> (subject to the Decision-1 cooldown)
+- /jobs join <job> / /jobs leave <job> / /jobs swap <old> <new> / /jobs confirm / /jobs menu (subject to the 2026-11-28 selection + one-swap-per-day model, above)
 - /jobs stats — per-job lifetime actions/earnings
 - /core reload picks up jobs config (admin)
 

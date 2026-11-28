@@ -1,5 +1,5 @@
 name: ArgutusCore
-version: 1.7.1-hybrid1
+version: 1.7.3-hybrid1
 main: com.argutus.core.ArgutusCore
 api-version: '1.21'
 author: Gord (for Argutus Gaming)
@@ -15,7 +15,7 @@ commands:
     permission: argutuscore.core
   jobs:
     description: Jobs - join jobs, check earnings and stats
-    usage: /jobs [join <job> | leave <job> | stats]
+    usage: /jobs [menu | join <job> | leave <job> | swap <old> <new> | confirm | stats]
     permission: argutuscore.jobs
   livestock:
     description: Livestock - your provenance herd, husbandry rates and the provenance rules

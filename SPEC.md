@@ -244,3 +244,30 @@ parity is trivially unchanged).
   plugins reach it reflectively via `ArgutusCore#modules()` -> the
   module named "jobs" -> this method, the house hook pattern. The
   locked numbers are applied by the API, never moved.
+
+## v1.7.2: Guide book rewrite (2026-11-28)
+
+Content-only release. The bundled `guide-pages.txt` (both variants,
+identical) is rewritten from the Argutus Wiki — the wiki is the source
+of truth — and now documents the stack exactly as deployed after the
+balance-audit fix pass: the 11 governments with their current tax
+rules, the 10 base races plus the Vampire overlay (accidental
+transmission at 0.02/feeding over a rolling 7-day window, the 30-day
+temple blessing, the provisional cure with its 30-day pilgrimage
+confirmation and the 4x7-day relapse ladder, Cursed Treant and Blood
+Demon), livestock provenance, the treasury-funded exchange with
+partial fills, banking (0.40 reserve, 3d grace / 7d penalty default
+ladder, no imprisonment for debt), the pool-model stock market
+(net-close pricing, max-close squeeze-outs, pledgor-first escrow,
+garnishment on investment income), the Faction Director (mandates,
+caps, reserve floor, the NEVER list), the seven Great Projects under
+the zero-blocks law, trial by combat, the expansion five, the claim
+viewer, and traditions + command presence live. The book now runs to
+exactly 100 pages — the written-book maximum — with every page inside
+the 255-character limit, proven by the bundled-guide guard test. No
+code, command or menu changed: /guide and the /core help surface serve
+the same page list as before. NOTE for deploy: GuideModule always
+prefers the data-folder `guide-pages.txt` when one exists there, so
+deploying this release must also replace (or remove) that file in each
+server's ArgutusCore data folder, or the servers will keep handing out
+the old text.

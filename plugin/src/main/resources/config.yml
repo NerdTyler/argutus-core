@@ -62,7 +62,9 @@ jobs:
   # Decision 1: payout multiplier by number of jobs joined (1st entry = 1 job,
   # 2nd = 2 jobs, ...). Spreading yourself thin pays less per action.
   multipliers: [1.0, 0.7, 0.45]
-  change-cooldown-hours: 24  # Decision 1: cooldown after any join/leave, so jobs can't rotate per task
+  # RETIRED 2026-11-28: jobs.change-cooldown-hours (the rolling 24h change cooldown)
+  # no longer exists and is ignored if present. Membership changes now use the
+  # initial-selection + one-swap-per-day model (Detroit day boundary, as the cap).
   daily-cap: 1000          # Decision 2: max job money per player per day (day = America/Detroit midnight)
   day-zone: America/Detroit
   # Decision 2: past the cap, actions bank overflow XP (at the value they would
