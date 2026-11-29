@@ -4,6 +4,7 @@ import com.argutus.core.ArgutusCore;
 import com.argutus.core.jobs.JobsModule;
 import com.argutus.core.jobs.PlacedTracker;
 import com.argutus.core.module.CoreModule;
+import com.argutus.core.module.ModuleLookup;
 import com.argutus.core.skills.Skill;
 import com.argutus.core.skills.SkillsModule;
 import org.bukkit.Material;
@@ -75,24 +76,24 @@ public class FellerModule implements CoreModule {
         logTypes = tagNames(Tag.LOGS);
         leafTypes = tagNames(Tag.LEAVES);
 
-        for (CoreModule module : plugin.modules()) {
-            if (module instanceof JobsModule jobs) jobsModule = jobs;
-            if (module instanceof SkillsModule skills) skillsModule = skills;
-        }
-        if (jobsModule == null) {
+        if (jobs() == null) {
             plugin.getLogger().info("Feller module: jobs module not active - felling works "
-                    + "but pays nothing and the placed-log guard is off.");
+                    + "but pays nothing and the placed-log guard is off. The seam stays "
+                    + "live: a jobs module that enables later is picked up on first "
+                    + "use (audit MED-12).");
         }
-        if (skillsModule == null) {
-            plugin.getLogger().info("Feller module: skills module not active - felled logs grant no XP.");
+        if (skills() == null) {
+            plugin.getLogger().info("Feller module: skills module not active - felled logs "
+                    + "grant no XP. The seam stays live: a skills module that enables "
+                    + "later is picked up on first use (audit MED-12).");
         }
 
         plugin.getServer().getPluginManager().registerEvents(new FellerListener(this), plugin);
 
         plugin.getLogger().info("Feller module enabled: max " + maxBlocks + " blocks per fell, "
                 + "cascade delay " + fellDelayTicks + " ticks/log, leaf radius " + leafRadius
-                + ", jobs credit " + (jobsModule != null ? "on" : "off")
-                + ", skills credit " + (skillsModule != null ? "on" : "off") + ".");
+                + ", jobs credit " + (jobs() != null ? "on" : "off")
+                + ", skills credit " + (skills() != null ? "on" : "off") + ".");
         return true;
     }
 
@@ -145,6 +146,27 @@ public class FellerModule implements CoreModule {
         return plugin;
     }
 
+    /**
+     * The live jobs module, resolved lazily (audit MED-12): a per-call
+     * lookup until it succeeds, never a one-shot enable-time scan, so
+     * a module that enables late is picked up. Once found it is cached
+     * (modules never unregister mid-session).
+     */
+    public JobsModule jobs() {
+        if (jobsModule == null) {
+            jobsModule = ModuleLookup.find(plugin.modules(), JobsModule.class);
+        }
+        return jobsModule;
+    }
+
+    /** The live skills module, resolved lazily like {@link #jobs()}. */
+    public SkillsModule skills() {
+        if (skillsModule == null) {
+            skillsModule = ModuleLookup.find(plugin.modules(), SkillsModule.class);
+        }
+        return skillsModule;
+    }
+
     public int maxBlocks() {
         return maxBlocks;
     }
@@ -191,10 +213,11 @@ public class FellerModule implements CoreModule {
      * tracker through the jobs module, like the skills module does.
      */
     public boolean isPlayerPlaced(Block block) {
-        if (jobsModule == null) return false;
+        JobsModule jobs = jobs();
+        if (jobs == null) return false;
         String key = PlacedTracker.key(block.getWorld().getName(),
                 block.getX(), block.getY(), block.getZ());
-        return jobsModule.tracker().contains(key);
+        return jobs.tracker().contains(key);
     }
 
     // ------------------------------------------------------------ credit
@@ -213,19 +236,21 @@ public class FellerModule implements CoreModule {
     public void creditLog(Player player, Material logType, List<ItemStack> naturalDrops,
                           org.bukkit.Location dropBase) {
         String key = logType.name();
-        if (jobsModule != null) {
-            jobsModule.rates().jobFor(key).ifPresent(job ->
-                    jobsModule.earn(player, job, jobsModule.rates().rate(job, key), key));
+        JobsModule jobs = jobs();
+        if (jobs != null) {
+            jobs.rates().jobFor(key).ifPresent(job ->
+                    jobs.earn(player, job, jobs.rates().rate(job, key), key));
         }
-        if (skillsModule != null) {
-            double xp = skillsModule.rates().rate(Skill.WOODCUTTING, key);
+        SkillsModule skills = skills();
+        if (skills != null) {
+            double xp = skills.rates().rate(Skill.WOODCUTTING, key);
             if (xp > 0) {
-                skillsModule.awardXp(player, Skill.WOODCUTTING, xp);
+                skills.awardXp(player, Skill.WOODCUTTING, xp);
             }
             // Double-log perk, rolled per log exactly as the skills listener
             // rolls it per manual break. naturalDrops was computed from the
             // standing block (the cascade has already felled it by now).
-            double chance = skillsModule.perkChance(player.getUniqueId(), Skill.WOODCUTTING);
+            double chance = skills.perkChance(player.getUniqueId(), Skill.WOODCUTTING);
             if (chance > 0 && random.nextDouble() < chance) {
                 for (ItemStack drop : naturalDrops) {
                     if (drop != null && drop.getType() != Material.AIR) {

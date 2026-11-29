@@ -37,10 +37,14 @@ public class MarketModule implements CoreModule {
 
     private final ArgutusCore plugin;
 
+    /** Minimum gap between automatic re-discovery attempts (audit MED-13). */
+    static final long REDISCOVERY_INTERVAL_MILLIS = 5_000L;
+
     private List<String> tradeables = List.of();
     private boolean dePresent;
     private boolean papiPresent;
     private boolean showPrices = true;
+    private long lastDiscoverMillis;
 
     public MarketModule(ArgutusCore plugin) {
         this.plugin = plugin;
@@ -100,11 +104,13 @@ public class MarketModule implements CoreModule {
 
     /** Tradeable material names discovered from DE's data; may be empty. */
     public List<String> tradeables() {
+        refreshIfIncomplete();
         return tradeables;
     }
 
     /** Whether DivinityEconomy is installed and enabled on this server. */
     public boolean dePresent() {
+        refreshIfIncomplete();
         return dePresent;
     }
 
@@ -114,6 +120,7 @@ public class MarketModule implements CoreModule {
      * exactly the 1.5.0 one.
      */
     public boolean pricesEnabled() {
+        refreshIfIncomplete();
         return showPrices && papiPresent;
     }
 
@@ -129,7 +136,26 @@ public class MarketModule implements CoreModule {
 
     // -------------------------------------------------------------- discovery
 
+    /**
+     * Audit MED-13: discovery is no longer enable-time-only. While the
+     * cached state is incomplete (DivinityEconomy absent, no tradeables
+     * read, or PlaceholderAPI absent) the accessors re-run discovery -
+     * at most once per REDISCOVERY_INTERVAL_MILLIS - so a market whose
+     * data becomes ready after Core enables self-heals on the next
+     * /market open instead of staying disabled until /core reload.
+     * Once the state is complete, discovery never re-runs outside
+     * reload().
+     */
+    private void refreshIfIncomplete() {
+        boolean complete = dePresent && !tradeables.isEmpty() && papiPresent;
+        if (Rediscovery.due(complete, lastDiscoverMillis,
+                System.currentTimeMillis(), REDISCOVERY_INTERVAL_MILLIS)) {
+            discover();
+        }
+    }
+
     private void discover() {
+        lastDiscoverMillis = System.currentTimeMillis();
         showPrices = plugin.getConfig().getBoolean("market.show-prices", true);
         Plugin de = plugin.getServer().getPluginManager().getPlugin("DivinityEconomy");
         dePresent = de != null && de.isEnabled();

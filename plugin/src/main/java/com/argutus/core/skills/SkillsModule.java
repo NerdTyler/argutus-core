@@ -5,6 +5,7 @@ import com.argutus.core.jobs.Job;
 import com.argutus.core.jobs.JobBook;
 import com.argutus.core.jobs.JobsModule;
 import com.argutus.core.module.CoreModule;
+import com.argutus.core.module.ModuleLookup;
 import com.argutus.core.storage.PlayerFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -86,16 +87,11 @@ public class SkillsModule implements CoreModule {
         playerFiles = plugin.players();
         loadLegacy();
 
-        for (CoreModule module : plugin.modules()) {
-            if (module instanceof JobsModule jobs) {
-                jobsModule = jobs;
-            }
-        }
-        if (jobsModule != null) {
-            jobsModule.setOverflowHandler(this::handleOverflow);
-        } else {
+        if (jobs() == null) {
             plugin.getLogger().info("Skills module: jobs module not active - base XP only "
-                    + "(no overflow routing, no placed-block guard).");
+                    + "(no overflow routing, no placed-block guard). The seam stays "
+                    + "live: if the jobs module enables later it is picked up on "
+                    + "first use (audit MED-12).");
         }
 
         SkillsCommands commands = new SkillsCommands(this);
@@ -188,6 +184,25 @@ public class SkillsModule implements CoreModule {
     // ------------------------------------------------- jobs module bridge
 
     /**
+     * The live jobs module, resolved lazily (audit MED-12): the seam
+     * is a per-call lookup until it succeeds, never a one-shot
+     * enable-time scan. A jobs module that enables late is picked up
+     * on the next call and wired as overflow handler at that moment;
+     * once found it is cached (modules never unregister mid-session).
+     */
+    private JobsModule jobs() {
+        if (jobsModule == null) {
+            jobsModule = ModuleLookup.find(plugin.modules(), JobsModule.class);
+            if (jobsModule != null) {
+                jobsModule.setOverflowHandler(this::handleOverflow);
+                plugin.getLogger().info("Skills module: jobs module picked up - overflow "
+                        + "routing and the placed-block guard are live.");
+            }
+        }
+        return jobsModule;
+    }
+
+    /**
      * Per-player conversion, run when a player's records load on join:
      * any Phase 2 banked overflow in their jobs record becomes skill XP
      * for the matching skill (banked XP was promised as XP, so it
@@ -196,9 +211,10 @@ public class SkillsModule implements CoreModule {
      * state the bank is always empty and this is a no-op.
      */
     private void foldBankedOverflow(UUID id) {
-        if (jobsModule == null) return;
-        if (!jobsModule.book().has(id)) jobsModule.loadPlayer(id);
-        JobBook.PlayerData jobData = jobsModule.book().view().get(id);
+        JobsModule jobs = jobs();
+        if (jobs == null) return;
+        if (!jobs.book().has(id)) jobs.loadPlayer(id);
+        JobBook.PlayerData jobData = jobs.book().view().get(id);
         if (jobData == null || jobData.bankedXp().isEmpty()) return;
         Map<String, Double> bank = jobData.bankedXp();
         double converted = 0;
@@ -212,7 +228,7 @@ public class SkillsModule implements CoreModule {
             }
         }
         bank.clear();
-        jobsModule.savePlayer(id);
+        jobs.savePlayer(id);
         if (converted > 0) {
             dirty = true;
             savePlayer(id);
@@ -318,16 +334,18 @@ public class SkillsModule implements CoreModule {
      * through the jobs module - skills never keeps its own.
      */
     public boolean isPlayerPlaced(Block block) {
-        if (jobsModule == null) return false;
+        JobsModule jobs = jobs();
+        if (jobs == null) return false;
         String key = com.argutus.core.jobs.PlacedTracker.key(block.getWorld().getName(),
                 block.getX(), block.getY(), block.getZ());
-        return jobsModule.tracker().contains(key);
+        return jobs.tracker().contains(key);
     }
 
     /** True when the entity carries the jobs module's spawner-born PDC tag. */
     public boolean isSpawnerBorn(Entity entity) {
-        if (jobsModule == null || jobsModule.spawnerKey() == null) return false;
-        return entity.getPersistentDataContainer().has(jobsModule.spawnerKey(), PersistentDataType.BYTE);
+        JobsModule jobs = jobs();
+        if (jobs == null || jobs.spawnerKey() == null) return false;
+        return entity.getPersistentDataContainer().has(jobs.spawnerKey(), PersistentDataType.BYTE);
     }
 
     // ----------------------------------------------------------- persistence

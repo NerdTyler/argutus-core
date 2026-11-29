@@ -4,6 +4,7 @@ import com.argutus.core.ArgutusCore;
 import com.argutus.core.jobs.Job;
 import com.argutus.core.jobs.JobsModule;
 import com.argutus.core.module.CoreModule;
+import com.argutus.core.module.ModuleLookup;
 import com.argutus.core.skills.Skill;
 import com.argutus.core.skills.SkillsModule;
 import org.bukkit.Bukkit;
@@ -74,11 +75,7 @@ public class LivestockModule implements CoreModule {
 
     @Override
     public boolean enable() {
-        for (CoreModule module : plugin.modules()) {
-            if (module instanceof JobsModule jobs) jobsModule = jobs;
-            if (module instanceof SkillsModule skills) skillsModule = skills;
-        }
-        if (jobsModule == null) {
+        if (jobsModule() == null) {
             plugin.getLogger().warning("Livestock module: jobs module is not active - "
                     + "there is no Farmer job to pay into, so livestock is disabled. "
                     + "The rest of ArgutusCore is unaffected.");
@@ -103,8 +100,8 @@ public class LivestockModule implements CoreModule {
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::scanForMatured, checkTicks, checkTicks);
 
         plugin.getLogger().info("Livestock module enabled: husbandry pays through the Farmer job "
-                + "(daily cap " + jobsModule.dailyCap() + "), provenance tracked on the animals; "
-                + (skillsModule != null ? "Farming XP live." : "skills module off - money only."));
+                + "(daily cap " + jobsModule().dailyCap() + "), provenance tracked on the animals; "
+                + (skillsModule() != null ? "Farming XP live." : "skills module off - money only."));
         return true;
     }
 
@@ -160,8 +157,25 @@ public class LivestockModule implements CoreModule {
         return plugin;
     }
 
+    /**
+     * The live jobs module, resolved lazily (audit MED-12): a per-call
+     * lookup until it succeeds, never a one-shot enable-time scan, so
+     * a module that enables late is picked up. Once found it is cached
+     * (modules never unregister mid-session).
+     */
     public JobsModule jobsModule() {
+        if (jobsModule == null) {
+            jobsModule = ModuleLookup.find(plugin.modules(), JobsModule.class);
+        }
         return jobsModule;
+    }
+
+    /** The live skills module, resolved lazily like {@link #jobsModule()}. */
+    public SkillsModule skillsModule() {
+        if (skillsModule == null) {
+            skillsModule = ModuleLookup.find(plugin.modules(), SkillsModule.class);
+        }
+        return skillsModule;
     }
 
     public LivestockRates moneyRates() {
@@ -190,7 +204,8 @@ public class LivestockModule implements CoreModule {
 
     /** Money formatting through the jobs module's economy handle (falls back to $). */
     public String formatMoney(double amount) {
-        return jobsModule != null ? jobsModule.formatMoney(amount) : String.format("$%.2f", amount);
+        JobsModule jobs = jobsModule();
+        return jobs != null ? jobs.formatMoney(amount) : String.format("$%.2f", amount);
     }
 
     // ---------------------------------------------------------- provenance
@@ -242,16 +257,18 @@ public class LivestockModule implements CoreModule {
      */
     public void credit(Player player, LivestockRates.Activity activity, String entityType, int times) {
         if (times <= 0) return;
-        if (jobsModule != null) {
+        JobsModule jobs = jobsModule();
+        if (jobs != null) {
             double money = moneyRates.payout(activity, entityType, times);
             if (money > 0) {
-                jobsModule.earn(player, Job.FARMER, money, entityType);
+                jobs.earn(player, Job.FARMER, money, entityType);
             }
         }
-        if (skillsModule != null) {
+        SkillsModule skills = skillsModule();
+        if (skills != null) {
             double xp = xpRates.payout(activity, entityType, times);
             if (xp > 0) {
-                skillsModule.awardXp(player, Skill.FARMING, xp);
+                skills.awardXp(player, Skill.FARMING, xp);
             }
         }
     }

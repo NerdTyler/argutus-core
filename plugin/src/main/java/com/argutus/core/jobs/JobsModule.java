@@ -98,15 +98,21 @@ public class JobsModule implements CoreModule {
                     + "The rest of ArgutusCore is unaffected.");
             return false;
         }
-        RegisteredServiceProvider<Economy> rsp =
-                plugin.getServer().getServicesManager().getRegistration(Economy.class);
-        if (rsp == null || rsp.getProvider() == null) {
+        // Audit MED-12: the economy lookup is NOT one-shot. Vault being
+        // up is not enough - the economy provider registers separately
+        // and may land after this module enables. A missing provider at
+        // enable no longer disables jobs for the session: the module
+        // enables in deferred mode and economy() re-resolves the
+        // provider on every payout path until one appears. Earnings
+        // keep accumulating as pending in the book meanwhile and settle
+        // once a provider is live; nothing is drained or lost while
+        // deferred (see settlePlayer).
+        economy = lookupEconomy();
+        if (economy == null) {
             plugin.getLogger().warning("Jobs module: no Vault economy provider is registered "
-                    + "(is an economy plugin like DivinityEconomy loaded?) - jobs disabled. "
-                    + "The rest of ArgutusCore is unaffected.");
-            return false;
+                    + "yet (is an economy plugin like DivinityEconomy loaded?) - jobs enabled "
+                    + "in deferred mode; payouts begin when a provider registers.");
         }
-        economy = rsp.getProvider();
         spawnerKey = new NamespacedKey(plugin, "spawner_born");
 
         readConfig();
@@ -129,18 +135,28 @@ public class JobsModule implements CoreModule {
         long saveTicks = Math.max(10, plugin.getConfig().getInt("jobs.tracker-save-seconds", 300)) * 20L;
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::saveAll, saveTicks, saveTicks);
 
-        plugin.getLogger().info("Jobs module hooked Vault economy provider: "
-                + economy.getName() + " (" + Job.values().length + " jobs, daily cap "
-                + dailyCap + ", tracker holds " + tracker.size() + " placed blocks).");
+        if (economy != null) {
+            plugin.getLogger().info("Jobs module hooked Vault economy provider: "
+                    + economy.getName() + " (" + Job.values().length + " jobs, daily cap "
+                    + dailyCap + ", tracker holds " + tracker.size() + " placed blocks).");
+        } else {
+            plugin.getLogger().info("Jobs module enabled (deferred economy): "
+                    + Job.values().length + " jobs, daily cap " + dailyCap
+                    + ", tracker holds " + tracker.size() + " placed blocks.");
+        }
         return true;
     }
 
     @Override
     public void disable() {
-        if (economy != null) {
+        // Settle what can be settled (only when a provider is live -
+        // settlePlayer never drains without one), then persist records
+        // and the tracker either way: in deferred mode there is nothing
+        // to deposit, but the book and tracker must still reach disk.
+        if (economy() != null) {
             settleAll();
-            saveAll();
         }
+        saveAll();
     }
 
     @Override
@@ -247,7 +263,33 @@ public class JobsModule implements CoreModule {
     }
 
     public String formatMoney(double amount) {
-        return economy != null ? economy.format(amount) : String.format("$%.2f", amount);
+        Economy live = economy();
+        return live != null ? live.format(amount) : String.format("$%.2f", amount);
+    }
+
+    /** One raw Vault services lookup; null when no provider is registered (yet). */
+    private Economy lookupEconomy() {
+        RegisteredServiceProvider<Economy> rsp =
+                plugin.getServer().getServicesManager().getRegistration(Economy.class);
+        return rsp != null ? rsp.getProvider() : null;
+    }
+
+    /**
+     * The live Vault economy, re-resolved on every call while unset
+     * (audit MED-12): a provider that registers after this module
+     * enabled is picked up on the next payout path instead of payouts
+     * staying dead for the session. Once resolved the provider is
+     * cached - Vault registrations do not churn in practice.
+     */
+    public Economy economy() {
+        if (economy == null) {
+            economy = lookupEconomy();
+            if (economy != null) {
+                plugin.getLogger().info("Jobs module: Vault economy provider "
+                        + economy.getName() + " registered after enable - payouts are live.");
+            }
+        }
+        return economy;
     }
 
     // -------------------------------------------------------------- earning
@@ -346,10 +388,16 @@ public class JobsModule implements CoreModule {
     }
 
     public void settlePlayer(UUID playerId) {
+        // Resolve the provider BEFORE draining: with no provider live
+        // the pending balance stays exactly where it is (audit MED-12
+        // deferred mode). With a provider, the standing discipline is
+        // unchanged - drain first, deposit, restore on failure.
+        Economy live = economy();
+        if (live == null) return;
         double amount = book.drainPending(playerId);
-        if (amount <= 0 || economy == null) return;
+        if (amount <= 0) return;
         OfflinePlayer target = Bukkit.getOfflinePlayer(playerId);
-        EconomyResponse response = economy.depositPlayer(target, amount);
+        EconomyResponse response = live.depositPlayer(target, amount);
         if (response.type != EconomyResponse.ResponseType.SUCCESS) {
             book.restorePending(playerId, amount);
             plugin.getLogger().warning("Jobs module: Vault deposit of " + amount + " for "

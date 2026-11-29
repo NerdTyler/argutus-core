@@ -271,3 +271,46 @@ prefers the data-folder `guide-pages.txt` when one exists there, so
 deploying this release must also replace (or remove) that file in each
 server's ArgutusCore data folder, or the servers will keep handing out
 the old text.
+
+## v1.7.4: Audit fix pass — lazy module seams + market self-heal (2026-11-28)
+
+Two findings from the 2026-11-28 codebase audit
+(`~/workspace/argutus-audit-2026-11-28.md`); both variants
+(1.7.4 / 1.7.4-hybrid1). No locked number moved: the multiclass
+multipliers (100% / 70% / 45%), the 1,000/day cap and the banked-XP
+overflow rules are byte-identical, and the audit-verified per-player
+storage lifecycle and the Jobs drain-pending-before-deposit settle
+discipline are untouched.
+
+- **MED-12 — internal module seams are no longer enable-time
+  one-shot scans.** The seams Skills→Jobs, Feller→Jobs/Skills and
+  Livestock→Jobs/Skills now resolve lazily through the new
+  `module/ModuleLookup` finder: a per-call lookup until it succeeds
+  (only a successful find is cached), so a sibling module that
+  enables late is picked up on first use — Skills wires its overflow
+  handler into Jobs at the moment Jobs is first found, restoring
+  overflow routing AND the placed-block anti-farm guard
+  (`isPlayerPlaced`) that a missed scan used to kill for the whole
+  session. Same shape fixed at the root: `JobsModule`'s own Vault
+  lookup is no longer one-shot at enable. Vault present but no
+  economy provider registered yet used to make `JobsModule.enable()`
+  return false (which is what starved every seam above); the module
+  now enables in deferred mode and `economy()` re-resolves the
+  provider on every payout path until one registers. While deferred,
+  earnings accumulate as pending in the book and `settlePlayer`
+  resolves the provider BEFORE draining, so nothing is drained or
+  lost without a live provider; with a provider, the verified
+  drain → deposit → restore-on-failure order is unchanged.
+- **MED-13 — MarketModule discovery self-heals.** `discover()` no
+  longer runs only at enable/reload: while the cached state is
+  incomplete (DivinityEconomy absent, no tradeables read, or
+  PlaceholderAPI absent) the `dePresent()` / `tradeables()` /
+  `pricesEnabled()` accessors re-run discovery, gated by the new
+  pure `market/Rediscovery` rule to at most one attempt per 5
+  seconds. A market whose DE data becomes ready after Core enables
+  now opens its Buy view on the next /market open instead of staying
+  disabled until /core reload. Display/front-end only — DE's own
+  trading is untouched, exactly as before.
+
+Tests: +7 per variant (ModuleLookupTest 3, RediscoveryTest 4) —
+214 vanilla / 218 hybrid, all green.
