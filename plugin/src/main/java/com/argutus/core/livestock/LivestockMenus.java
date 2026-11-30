@@ -1,5 +1,7 @@
 package com.argutus.core.livestock;
 
+import com.argutus.core.module.Format;
+
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -38,7 +40,18 @@ public final class LivestockMenus implements Listener {
     private static final int SLOT_RATES = 46;
     private static final int SLOT_RULES = 47;
     private static final int SLOT_INFO = 49;
+    private static final int SLOT_COREHUB = 52;
     private static final int SLOT_CLOSE = 53;
+
+    /**
+     * How many herd species the grid cannot show (GUI-flow S10):
+     * the Herd grid holds one row per species up to SLOT_HERD, and
+     * anything past it is counted on the info tile instead of being
+     * silently truncated. Pure - pinnable without a server.
+     */
+    static int hiddenSpecies(int totalSpecies, int shownSpecies) {
+        return Math.max(0, totalSpecies - shownSpecies);
+    }
 
     private final LivestockModule module;
     private final NamespacedKey actionKey;
@@ -74,6 +87,9 @@ public final class LivestockMenus implements Listener {
                 holder.view == LivestockHolder.View.RATES));
         inventory.setItem(SLOT_RULES, navButton(Material.BOOK, "rules", "Provenance Rules",
                 holder.view == LivestockHolder.View.RULES));
+        // The route back to the /core hub (GUI-flow S9).
+        inventory.setItem(SLOT_COREHUB, button(Material.COMPASS, "corehub",
+                "ArgutusCore hub", List.of("Back to the /core menu hub.")));
         inventory.setItem(SLOT_CLOSE, button(Material.BARRIER, "close", "Close", List.of()));
     }
 
@@ -81,6 +97,7 @@ public final class LivestockMenus implements Listener {
 
     private void renderHerd(Player player, Inventory inventory) {
         HerdBook herd = module.herdOf(player.getUniqueId());
+        int shownSpecies = 0;
         if (herd.isEmpty()) {
             inventory.setItem(13, item(Material.WHEAT, "No provenance animals in loaded land",
                     List.of("Breed two animals with their feed and their calf",
@@ -95,12 +112,28 @@ public final class LivestockMenus implements Listener {
                         HerdBook.display(entry.getKey()) + " x" + count.total(),
                         List.of("Adults: " + count.adults(), "Young: " + count.young())));
             }
+            shownSpecies = slot;
+        }
+        // FA-CORE-1 (1.7.8): the Herd view carries the same
+        // viewer-conditioned farmer datum the text status prints -
+        // the shared LivestockText line, judged by the one
+        // LivestockModule.isFarmer computation.
+        List<String> infoLore = new ArrayList<>(List.of(
+                "Counts cover loaded animals only - unloaded",
+                "stock keeps its tags and counts when its",
+                "chunk loads again."));
+        // The grid's truncation is pointed at, never silent (S10).
+        int hidden = hiddenSpecies(herd.totalSpecies(), shownSpecies);
+        if (hidden > 0) {
+            infoLore.add("+" + hidden + " more species than the grid can show - "
+                    + "/livestock status prints the full herd.");
+        }
+        if (!module.isFarmer(player.getUniqueId())) {
+            infoLore.add(LivestockText.NOT_FARMER_LINE);
         }
         inventory.setItem(SLOT_INFO, item(Material.NAME_TAG,
                 herd.totalAnimals() + " animal(s), " + herd.totalSpecies() + " species",
-                List.of("Counts cover loaded animals only - unloaded",
-                        "stock keeps its tags and counts when its",
-                        "chunk loads again.")));
+                infoLore));
     }
 
     private void renderRates(Inventory inventory) {
@@ -116,7 +149,7 @@ public final class LivestockMenus implements Listener {
                             ? "Any other animal" : HerdBook.display(entry.getKey());
                     double xp = module.xpRates().rate(activity, entry.getKey());
                     lore.add(label + " - " + module.formatMoney(entry.getValue())
-                            + (xp > 0 ? " · " + trimNumber(xp) + " Farming XP" : ""));
+                            + (xp > 0 ? " · " + Format.trimNumber(xp) + " Farming XP" : ""));
                 }
             }
             lore.add("Money needs the Farmer job; the daily cap applies.");
@@ -148,6 +181,13 @@ public final class LivestockMenus implements Listener {
         if (action == null) return;
         switch (action) {
             case "close" -> player.closeInventory();
+            case "corehub" -> {
+                player.closeInventory();
+                if (!player.performCommand("core menu")) {
+                    player.sendMessage(Component.text(
+                            "That action is unavailable right now.", NamedTextColor.RED));
+                }
+            }
             case "herd" -> {
                 holder.view = LivestockHolder.View.HERD;
                 render(player, holder);
@@ -214,12 +254,5 @@ public final class LivestockMenus implements Listener {
             case EGGS -> Material.EGG;
             case SLAUGHTER -> Material.BEEF;
         };
-    }
-
-    /** Whole numbers print whole (the house trim, as in the jobs/skills modules). */
-    private static String trimNumber(double value) {
-        return value == Math.rint(value)
-                ? Long.toString(Math.round(value))
-                : String.format("%.2f", value);
     }
 }

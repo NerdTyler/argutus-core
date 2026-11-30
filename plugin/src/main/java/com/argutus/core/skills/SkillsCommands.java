@@ -1,4 +1,5 @@
 package com.argutus.core.skills;
+import com.argutus.core.module.Format;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -15,15 +16,23 @@ import java.util.UUID;
 public class SkillsCommands implements CommandExecutor, TabCompleter {
 
     private final SkillsModule module;
+    private final SkillsMenus menus;
 
-    public SkillsCommands(SkillsModule module) {
+    public SkillsCommands(SkillsModule module, SkillsMenus menus) {
         this.module = module;
+        this.menus = menus;
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (label.equalsIgnoreCase("skill")) {
             return detail(sender, args);
+        }
+        if (args.length >= 1 && args[0].equalsIgnoreCase("menu")) {
+            Player player = asPlayer(sender);
+            if (player == null) return true;
+            menus.open(player);
+            return true;
         }
         return overview(sender);
     }
@@ -38,8 +47,8 @@ public class SkillsCommands implements CommandExecutor, TabCompleter {
         for (Skill skill : Skill.values()) {
             SkillMath.Progress progress = module.progressOf(id, skill);
             tell(player, NamedTextColor.GRAY, "  " + skill.displayName() + ": level " + progress.level()
-                    + " (" + SkillsModule.trimNumber(progress.xpIntoLevel()) + "/"
-                    + SkillsModule.trimNumber(progress.xpToNext()) + " XP)");
+                    + " (" + Format.trimNumber(progress.xpIntoLevel()) + "/"
+                    + Format.trimNumber(progress.xpToNext()) + " XP)");
         }
         tell(player, NamedTextColor.GRAY, "Perk power stops growing at level "
                 + module.perkCapLevel() + " - levels past that are standing. /skill <name> for detail.");
@@ -66,9 +75,9 @@ public class SkillsCommands implements CommandExecutor, TabCompleter {
         SkillMath.Progress progress = module.progressOf(id, skill);
         double totalXp = module.book().xp(id, skill);
         tell(player, NamedTextColor.GOLD, skill.displayName() + ": level " + progress.level());
-        tell(player, NamedTextColor.GRAY, "  XP: " + SkillsModule.trimNumber(totalXp) + " total - "
-                + SkillsModule.trimNumber(progress.xpIntoLevel()) + "/"
-                + SkillsModule.trimNumber(progress.xpToNext()) + " to level " + (progress.level() + 1));
+        tell(player, NamedTextColor.GRAY, "  XP: " + Format.trimNumber(totalXp) + " total - "
+                + Format.trimNumber(progress.xpIntoLevel()) + "/"
+                + Format.trimNumber(progress.xpToNext()) + " to level " + (progress.level() + 1));
         switch (skill) {
             case MINING -> tellPerk(player, "Double-drop chance on ores", module.perkChance(id, skill));
             case WOODCUTTING -> tellPerk(player, "Double-log chance", module.perkChance(id, skill));
@@ -111,6 +120,9 @@ public class SkillsCommands implements CommandExecutor, TabCompleter {
         List<String> options = new ArrayList<>();
         if (command.getName().equalsIgnoreCase("skill") && args.length == 1) {
             for (Skill skill : Skill.values()) options.add(skill.id());
+        }
+        if (command.getName().equalsIgnoreCase("skills") && args.length == 1) {
+            options.add("menu");
         }
         String prefix = args.length == 0 ? "" : args[args.length - 1].toLowerCase();
         options.removeIf(option -> !option.toLowerCase().startsWith(prefix));

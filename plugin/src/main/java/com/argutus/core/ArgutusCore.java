@@ -10,6 +10,7 @@ import com.argutus.core.jobs.JobsModule;
 import com.argutus.core.livestock.LivestockModule;
 import com.argutus.core.market.MarketModule;
 import com.argutus.core.module.CoreModule;
+import com.argutus.core.module.Format;
 import com.argutus.core.skills.SkillsModule;
 import com.argutus.core.storage.PlayerFiles;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -43,6 +44,7 @@ public class ArgutusCore extends JavaPlugin {
             CoreCommands coreCommands = new CoreCommands(this);
             getCommand("core").setExecutor(coreCommands);
             getCommand("core").setTabCompleter(coreCommands);
+            getServer().getPluginManager().registerEvents(coreCommands.menus(), this);
         }
 
         if (getConfig().getBoolean("modules.essentials.enabled", true)) {
@@ -108,9 +110,9 @@ public class ArgutusCore extends JavaPlugin {
     private void register(CoreModule module) {
         if (module.enable()) {
             modules.add(module);
-            getLogger().info(capitalize(module.name()) + " module enabled.");
+            getLogger().info(Format.capitalize(module.name()) + " module enabled.");
         } else {
-            getLogger().warning(capitalize(module.name()) + " module did NOT enable (see above); "
+            getLogger().warning(Format.capitalize(module.name()) + " module did NOT enable (see above); "
                     + "the rest of ArgutusCore keeps loading.");
         }
     }
@@ -143,7 +145,4 @@ public class ArgutusCore extends JavaPlugin {
         }
     }
 
-    private String capitalize(String text) {
-        return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
-    }
 }

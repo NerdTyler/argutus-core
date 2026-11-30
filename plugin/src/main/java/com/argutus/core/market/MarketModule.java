@@ -60,7 +60,9 @@ public class MarketModule implements CoreModule {
         discover();
         MarketMenus menus = new MarketMenus(this, new NamespacedKey(plugin, "market_action"));
         if (plugin.getCommand("market") != null) {
-            plugin.getCommand("market").setExecutor(new MarketCommands(menus));
+            MarketCommands commands = new MarketCommands(menus);
+            plugin.getCommand("market").setExecutor(commands);
+            plugin.getCommand("market").setTabCompleter(commands);
         }
         plugin.getServer().getPluginManager().registerEvents(menus, plugin);
         if (!dePresent) {
@@ -92,6 +94,11 @@ public class MarketModule implements CoreModule {
     @Override
     public void reload() {
         discover();
+    }
+
+    @Override
+    public String menuCommand() {
+        return "market";
     }
 
     @Override

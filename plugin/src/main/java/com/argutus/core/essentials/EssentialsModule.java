@@ -37,6 +37,9 @@ public class EssentialsModule implements CoreModule {
     private File warpsFile;
     private File playerDataFile;
 
+    /** The GUI menus, kept so commands can refresh an open hub (1.7.9). */
+    private EssentialsMenus menus;
+
     public EssentialsModule(ArgutusCore plugin) {
         this.plugin = plugin;
     }
@@ -63,13 +66,30 @@ public class EssentialsModule implements CoreModule {
                 plugin.getCommand(name).setTabCompleter(commands);
             }
         }
+        // The GUI leg (1.7.5): /essentials opens the menu whose every
+        // action dispatches the commands above as the player.
+        com.argutus.core.module.ChatPrompt prompt = new com.argutus.core.module.ChatPrompt(plugin);
+        menus = new EssentialsMenus(plugin, this, prompt);
+        plugin.getServer().getPluginManager().registerEvents(menus, plugin);
+        plugin.getServer().getPluginManager().registerEvents(prompt, plugin);
+        if (plugin.getCommand("essentials") != null) {
+            EssentialsOpener opener = new EssentialsOpener(menus);
+            plugin.getCommand("essentials").setExecutor(opener);
+            plugin.getCommand("essentials").setTabCompleter(opener);
+        }
         plugin.getServer().getPluginManager().registerEvents(new EssentialsListener(this), plugin);
         return true;
     }
 
     @Override
+    public String menuCommand() {
+        return "essentials";
+    }
+
+    @Override
     public java.util.List<String> helpLines() {
         return java.util.List.of(
+                "/essentials - open the essentials GUI (homes, warps, tpa, messages, afk)",
                 "/sethome [name] - set a home (limit in config)",
                 "/home [name] - teleport to a home",
                 "/delhome [name] - delete a home",
@@ -82,7 +102,7 @@ public class EssentialsModule implements CoreModule {
                 "/back - return to your previous location (or death point)",
                 "/msg <player> <message> - private message (/r to reply)",
                 "/afk - toggle AFK",
-                "Admin: /setspawn, /setwarp <name>, /delwarp <name>");
+                "Admin: /setspawn, /setwarp <name>, /delwarp <name> (also the hub's Admin section)");
     }
 
     @Override
@@ -91,6 +111,11 @@ public class EssentialsModule implements CoreModule {
     }
 
     // ------------------------------------------------------------- accessors
+
+    /** The GUI menus (null before enable), for open-hub refreshes. */
+    public EssentialsMenus menus() {
+        return menus;
+    }
 
     public HomeBook homes() {
         return homeBook;

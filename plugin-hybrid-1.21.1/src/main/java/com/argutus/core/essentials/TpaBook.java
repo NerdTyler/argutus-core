@@ -40,6 +40,14 @@ public class TpaBook {
         return Optional.of(request);
     }
 
+    /** The live (unexpired) request this requester has outstanding, if any. */
+    public Optional<Request> outgoing(UUID requester, long nowMillis, long timeoutMillis) {
+        UUID target = targetByRequester.get(requester);
+        if (target == null) return Optional.empty();
+        return pendingFor(target, nowMillis, timeoutMillis)
+                .filter(request -> request.requester().equals(requester));
+    }
+
     /** Consumes and returns the target's pending request, if still valid. */
     public Optional<Request> accept(UUID target, long nowMillis, long timeoutMillis) {
         Optional<Request> request = pendingFor(target, nowMillis, timeoutMillis);

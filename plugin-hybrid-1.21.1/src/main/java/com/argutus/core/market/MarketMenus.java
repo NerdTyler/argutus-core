@@ -37,6 +37,11 @@ import java.util.List;
  * does not resolve) the item falls back to the 1.5.0 labels: the price
  * is set by the market at sale, and DE confirms the amount in chat.
  *
+ * GUI-flow fix pass (1.7.9): "Sell EVERYTHING" and a shift-click
+ * sell-all of one line are two-click arms - the first click arms
+ * and re-renders in the armed state, the second sells (S6) - and
+ * the panel carries a route back to the /core hub (S9).
+ *
  * All clicks and drags in the GUI are cancelled; buttons are tagged
  * with an action id in their persistent data (house pattern).
  */
@@ -48,6 +53,7 @@ public final class MarketMenus implements Listener {
     private static final int SLOT_PREV = 48;
     private static final int SLOT_CENTER = 49;
     private static final int SLOT_NEXT = 50;
+    private static final int SLOT_COREHUB = 52;
     private static final int SLOT_CLOSE = 53;
 
     private static final String PRICE_NOTE_1 = "Price is set by the market at sale.";
@@ -96,6 +102,9 @@ public final class MarketMenus implements Listener {
             renderBuy(player, holder, inventory, prices);
         }
         renderControls(player, holder, inventory, prices.available() && module.pricesEnabled());
+        // The route back to the /core hub (GUI-flow S9).
+        inventory.setItem(SLOT_COREHUB, labelled(Material.COMPASS, "ArgutusCore hub",
+                List.of("Back to the /core menu hub."), "corehub"));
     }
 
     private void renderSell(Player player, MarketHolder holder, Inventory inventory,
@@ -106,9 +115,14 @@ public final class MarketMenus implements Listener {
                     List.of("Tradeable items you are carrying", "will appear here."), null));
             return;
         }
+        // Same paging the Buy view uses: every carried line is
+        // reachable, 45 to a page, prev/next in the control row.
+        holder.page = MarketMath.clampPage(holder.page, lines.size());
+        int start = MarketMath.pageStart(holder.page);
+        int end = MarketMath.pageEnd(holder.page, lines.size());
         int slot = 0;
-        for (MarketMath.InventoryLine line : lines) {
-            if (slot >= MarketMath.PAGE_SIZE) break;
+        for (int i = start; i < end; i++) {
+            MarketMath.InventoryLine line = lines.get(i);
             Material material = Material.matchMaterial(line.material());
             if (material == null) continue;
             int clickAmount = MarketMath.sellStackAmount(line.total(), material.getMaxStackSize());
@@ -121,6 +135,10 @@ public final class MarketMenus implements Listener {
                 List<Component> lore = new ArrayList<>();
                 lore.add(Component.text("You have: " + line.total(), NamedTextColor.GRAY));
                 lore.addAll(priceLore(DePrices.sellLines(quote, clickAmount, line.total())));
+                if (line.material().equals(holder.lineArmMaterial) && holder.lineArm.armed()) {
+                    lore.add(Component.text("ARMED - shift-click again to sell all "
+                            + line.total() + ".", NamedTextColor.YELLOW));
+                }
                 if (!quote.hasAnyPrice()) {
                     lore.add(Component.text(PRICE_NOTE_1, NamedTextColor.DARK_GRAY));
                     lore.add(Component.text(PRICE_NOTE_2, NamedTextColor.DARK_GRAY));
@@ -180,9 +198,25 @@ public final class MarketMenus implements Listener {
                     List.of("Browse everything the market sells."), "toggle"));
             List<String> sellAllLore = new ArrayList<>(List.of(
                     "Sells every tradeable item you carry.",
-                    "Runs DivinityEconomy's /sellall."));
+                    "Runs DivinityEconomy's /sellall.",
+                    holder.sellAllArm.armed()
+                            ? "ARMED - click again to sell everything."
+                            : "Two clicks: the first arms, the second sells."));
             if (priced) sellAllLore.add(PRICE_FOOTER);
-            inventory.setItem(SLOT_CENTER, labelled(Material.GOLD_INGOT, "Sell EVERYTHING",
+            int sellPages = MarketMath.pageCount(sellLines(player).size());
+            if (sellPages > 1) {
+                sellAllLore.add("Page " + (holder.page + 1) + " of " + sellPages + ".");
+                if (holder.page > 0) {
+                    inventory.setItem(SLOT_PREV, labelled(Material.ARROW, "Previous page",
+                            List.of(), "prev"));
+                }
+                if (holder.page < sellPages - 1) {
+                    inventory.setItem(SLOT_NEXT, labelled(Material.ARROW, "Next page",
+                            List.of(), "next"));
+                }
+            }
+            inventory.setItem(SLOT_CENTER, labelled(Material.GOLD_INGOT,
+                    holder.sellAllArm.armed() ? "Click again to SELL EVERYTHING" : "Sell EVERYTHING",
                     sellAllLore, "sellall"));
         } else {
             inventory.setItem(SLOT_TOGGLE, labelled(Material.CHEST, "Sell items",
@@ -298,11 +332,33 @@ public final class MarketMenus implements Listener {
         if (action == null) return;
         switch (action) {
             case "close" -> player.closeInventory();
+            case "corehub" -> {
+                player.closeInventory();
+                if (!player.performCommand("core menu")) {
+                    player.sendMessage(Component.text(
+                            "That action is unavailable right now.", NamedTextColor.RED));
+                }
+            }
             case "sellall" -> {
+                // Two-click arm (GUI-flow S6): a whole-inventory
+                // irreversible sale never fires on one click.
+                holder.lineArm.disarm();
+                holder.lineArmMaterial = null;
+                if (!holder.sellAllArm.click()) {
+                    player.sendMessage(Component.text("Sell EVERYTHING? Every tradeable "
+                            + "item you carry will be sold - click 'Sell EVERYTHING' "
+                            + "again to confirm, or do anything else to back out.",
+                            NamedTextColor.GOLD));
+                    render(player, holder);
+                    return;
+                }
                 dispatch(player, "sellall");
                 render(player, holder);
             }
             case "toggle" -> {
+                holder.sellAllArm.disarm();
+                holder.lineArm.disarm();
+                holder.lineArmMaterial = null;
                 if (holder.view == MarketHolder.View.SELL) {
                     if (module.tradeables().isEmpty()) {
                         player.sendMessage(Component.text(
@@ -320,11 +376,19 @@ public final class MarketMenus implements Listener {
                 render(player, holder);
             }
             case "prev" -> {
+                holder.sellAllArm.disarm();
+                holder.lineArm.disarm();
+                holder.lineArmMaterial = null;
                 holder.page = Math.max(0, holder.page - 1);
                 render(player, holder);
             }
             case "next" -> {
-                holder.page = MarketMath.clampPage(holder.page + 1, module.tradeables().size());
+                holder.sellAllArm.disarm();
+                holder.lineArm.disarm();
+                holder.lineArmMaterial = null;
+                int total = holder.view == MarketHolder.View.SELL
+                        ? sellLines(player).size() : module.tradeables().size();
+                holder.page = MarketMath.clampPage(holder.page + 1, total);
                 render(player, holder);
             }
             default -> {
@@ -340,6 +404,28 @@ public final class MarketMenus implements Listener {
         if (total <= 0) {
             render(player, holder);
             return;
+        }
+        holder.sellAllArm.disarm();
+        if (shiftClick) {
+            // Shift-click sells the whole line - a two-click arm
+            // like Sell EVERYTHING's (GUI-flow S6): the first
+            // shift-click on a line arms it, the second sells.
+            if (!material.name().equals(holder.lineArmMaterial)) {
+                holder.lineArmMaterial = material.name();
+                holder.lineArm.disarm();
+            }
+            if (!holder.lineArm.click()) {
+                player.sendMessage(Component.text("Sell all " + total + " "
+                        + MarketMath.prettyName(material.name()) + "? Shift-click the "
+                        + "line again to confirm, or click normally to back out.",
+                        NamedTextColor.GOLD));
+                render(player, holder);
+                return;
+            }
+            holder.lineArmMaterial = null;
+        } else {
+            holder.lineArm.disarm();
+            holder.lineArmMaterial = null;
         }
         int amount = shiftClick
                 ? MarketMath.sellAllAmount(total)

@@ -266,6 +266,66 @@ class JobBookTest {
         assertEquals(JobBook.ChangeResult.MAX_JOBS, book.join(player, Job.HUNTER, DAY1, 3));
     }
 
+    // ------------------------------------------- classifyChange (1.7.5 parity)
+
+    @Test
+    void classifyChangeShapes() {
+        var none = JobBook.classifyChange(
+                java.util.EnumSet.of(Job.MINER, Job.FARMER),
+                java.util.EnumSet.of(Job.FARMER, Job.MINER));
+        assertEquals(JobBook.ChangeShape.NONE, none.shape());
+
+        var join = JobBook.classifyChange(
+                java.util.EnumSet.of(Job.MINER),
+                java.util.EnumSet.of(Job.MINER, Job.FARMER));
+        assertEquals(JobBook.ChangeShape.JOIN, join.shape());
+        assertEquals(Job.FARMER, join.joined());
+
+        var leave = JobBook.classifyChange(
+                java.util.EnumSet.of(Job.MINER, Job.FARMER),
+                java.util.EnumSet.of(Job.MINER));
+        assertEquals(JobBook.ChangeShape.LEAVE, leave.shape());
+        assertEquals(Job.FARMER, leave.left());
+
+        var swap = JobBook.classifyChange(
+                java.util.EnumSet.of(Job.MINER, Job.FARMER),
+                java.util.EnumSet.of(Job.MINER, Job.HUNTER));
+        assertEquals(JobBook.ChangeShape.SWAP, swap.shape());
+        assertEquals(Job.FARMER, swap.left());
+        assertEquals(Job.HUNTER, swap.joined());
+
+        // The pre-1.7.5 GUI shape: a whole new set for one change.
+        var multiple = JobBook.classifyChange(
+                java.util.EnumSet.of(Job.MINER, Job.FARMER, Job.FISHER),
+                java.util.EnumSet.of(Job.WOODCUTTER, Job.DIGGER, Job.HUNTER));
+        assertEquals(JobBook.ChangeShape.MULTIPLE, multiple.shape());
+
+        var twoJoins = JobBook.classifyChange(
+                java.util.EnumSet.of(Job.MINER),
+                java.util.EnumSet.of(Job.MINER, Job.FARMER, Job.FISHER));
+        assertEquals(JobBook.ChangeShape.MULTIPLE, twoJoins.shape());
+    }
+
+    @Test
+    void classifiedSingleChangeAppliesThroughTheTextOperations() {
+        // The GUI now applies exactly what classifyChange names, via
+        // the same join/leave/swap calls the text commands make: one
+        // change consumes the day, a second is refused.
+        JobBook book = new JobBook();
+        UUID player = UUID.randomUUID();
+        book.join(player, Job.MINER, DAY1, 3);
+        book.join(player, Job.FARMER, DAY1, 3);
+        book.confirmSelection(player);
+
+        var change = JobBook.classifyChange(book.data(player).jobs(),
+                java.util.EnumSet.of(Job.MINER, Job.HUNTER));
+        assertEquals(JobBook.ChangeShape.SWAP, change.shape());
+        assertEquals(JobBook.ChangeResult.OK,
+                book.swap(player, change.left(), change.joined(), DAY1));
+        assertEquals(JobBook.ChangeResult.SWAP_USED,
+                book.leave(player, Job.MINER, DAY1));
+    }
+
     // --------------------------------------------------------------- pending
 
     @Test

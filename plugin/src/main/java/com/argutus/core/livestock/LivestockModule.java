@@ -117,6 +117,11 @@ public class LivestockModule implements CoreModule {
     }
 
     @Override
+    public String menuCommand() {
+        return "livestock";
+    }
+
+    @Override
     public List<String> helpLines() {
         return List.of(
                 "/livestock - your herd panel (GUI)",
@@ -234,6 +239,19 @@ public class LivestockModule implements CoreModule {
         if (baby instanceof Ageable ageable && !ageable.isAdult()) {
             pdc.set(raisedUnpaidKey, PersistentDataType.BYTE, (byte) 1);
         }
+    }
+
+    /**
+     * Whether the player currently holds the Farmer job - the one
+     * computation behind the herd/status pair's not-a-Farmer notice
+     * (FA-CORE-1, 1.7.8): the text status and the GUI Herd view both
+     * read it here, so the two legs judge the viewer identically.
+     * False when the jobs module is absent (there is no Farmer job
+     * to hold).
+     */
+    public boolean isFarmer(UUID playerId) {
+        JobsModule jobs = jobsModule();
+        return jobs != null && jobs.book().data(playerId).jobs().contains(Job.FARMER);
     }
 
     // -------------------------------------------------------------- credit

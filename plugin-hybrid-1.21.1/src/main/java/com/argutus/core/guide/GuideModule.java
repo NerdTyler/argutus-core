@@ -63,6 +63,7 @@ public class GuideModule implements CoreModule {
         GuideCommands commands = new GuideCommands(this);
         if (plugin.getCommand("guide") != null) {
             plugin.getCommand("guide").setExecutor(commands);
+            plugin.getCommand("guide").setTabCompleter(commands);
         }
         plugin.getServer().getPluginManager().registerEvents(new GuideListener(this), plugin);
 

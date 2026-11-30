@@ -5,6 +5,7 @@ import com.argutus.core.jobs.Job;
 import com.argutus.core.jobs.JobBook;
 import com.argutus.core.jobs.JobsModule;
 import com.argutus.core.module.CoreModule;
+import com.argutus.core.module.Format;
 import com.argutus.core.module.ModuleLookup;
 import com.argutus.core.storage.PlayerFiles;
 import net.kyori.adventure.text.Component;
@@ -94,7 +95,8 @@ public class SkillsModule implements CoreModule {
                     + "first use (audit MED-12).");
         }
 
-        SkillsCommands commands = new SkillsCommands(this);
+        SkillsMenus menus = new SkillsMenus(this);
+        SkillsCommands commands = new SkillsCommands(this, menus);
         if (plugin.getCommand("skills") != null) {
             plugin.getCommand("skills").setExecutor(commands);
             plugin.getCommand("skills").setTabCompleter(commands);
@@ -103,6 +105,7 @@ public class SkillsModule implements CoreModule {
             plugin.getCommand("skill").setExecutor(commands);
             plugin.getCommand("skill").setTabCompleter(commands);
         }
+        plugin.getServer().getPluginManager().registerEvents(menus, plugin);
         plugin.getServer().getPluginManager().registerEvents(new SkillsListener(this), plugin);
 
         long saveTicks = Math.max(10, plugin.getConfig().getInt("skills.save-seconds", 120)) * 20L;
@@ -111,7 +114,7 @@ public class SkillsModule implements CoreModule {
         }, saveTicks, saveTicks);
 
         plugin.getLogger().info("Skills module enabled: " + Skill.values().length
-                + " skills, curve base " + trimNumber(curveBase) + " / growth " + trimNumber(curveGrowth)
+                + " skills, curve base " + Format.trimNumber(curveBase) + " / growth " + Format.trimNumber(curveGrowth)
                 + ", perk power cap level " + perkCapLevel + ".");
         return true;
     }
@@ -130,9 +133,15 @@ public class SkillsModule implements CoreModule {
     }
 
     @Override
+    public String menuCommand() {
+        return "skills menu";
+    }
+
+    @Override
     public List<String> helpLines() {
         return List.of(
                 "/skills - your six skill levels and progress",
+                "/skills menu - the skills GUI (overview + per-skill detail)",
                 "/skill <name> - one skill in detail (level, XP, current perks)",
                 "Skills: mining, woodcutting, excavation, farming, fishing, combat");
     }
@@ -232,7 +241,7 @@ public class SkillsModule implements CoreModule {
         if (converted > 0) {
             dirty = true;
             savePlayer(id);
-            plugin.getLogger().info("Skills module: converted " + trimNumber(converted)
+            plugin.getLogger().info("Skills module: converted " + Format.trimNumber(converted)
                     + " banked overflow XP into skill XP for " + id + ".");
         }
     }
@@ -432,9 +441,5 @@ public class SkillsModule implements CoreModule {
             plugin.getLogger().info("Skills module: " + legacy.size()
                     + " legacy record(s) in skills.yml will import per-player on join.");
         }
-    }
-
-    static String trimNumber(double value) {
-        return value == Math.rint(value) ? Long.toString(Math.round(value)) : String.format("%.2f", value);
     }
 }

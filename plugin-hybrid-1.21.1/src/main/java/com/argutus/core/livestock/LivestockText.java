@@ -9,6 +9,15 @@ import java.util.List;
  */
 public final class LivestockText {
 
+    /**
+     * The not-a-Farmer notice on the herd/status pair (FA-CORE-1,
+     * 1.7.8): the text status prints it to a viewer who is not a
+     * Farmer, and the GUI Herd view carries the same line - ONE
+     * string, both surfaces, so the datum cannot drift.
+     */
+    public static final String NOT_FARMER_LINE =
+            "You are not a Farmer - livestock XP still accrues, but money needs /jobs join farmer.";
+
     public static final List<String> RULES_LINES = List.of(
             "Only animals YOU breed carry farmer provenance - and only",
             "provenance animals pay Farmer money and Farming XP.",

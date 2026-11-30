@@ -1,4 +1,5 @@
 package com.argutus.core.jobs;
+import com.argutus.core.module.Format;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -78,7 +79,7 @@ public class JobsCommands implements CommandExecutor, TabCompleter {
         List<String> banked = new ArrayList<>();
         for (Map.Entry<String, Double> entry : data.bankedXp().entrySet()) {
             if (entry.getValue() > 0) {
-                banked.add(capitalize(entry.getKey()) + " " + JobsModule.trimNumber(entry.getValue()));
+                banked.add(Format.capitalize(entry.getKey()) + " " + Format.trimNumber(entry.getValue()));
             }
         }
         if (!banked.isEmpty()) {
@@ -237,10 +238,6 @@ public class JobsCommands implements CommandExecutor, TabCompleter {
                     + "'. Jobs: miner, woodcutter, digger, farmer, fisher, hunter.");
         }
         return job;
-    }
-
-    private String capitalize(String text) {
-        return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 
     private Player asPlayer(CommandSender sender) {

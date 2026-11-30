@@ -28,9 +28,14 @@ import java.util.Map;
  *   import <code>                     import from blueprints/exports/<code>.json
  *   importfile <filename>             import a file dropped in blueprints/imports/
  *   item <name>                       receive the blueprint as a redeemable item
+ *   menu                              open the blueprint GUI (every subcommand above)
  *
- * Approvals are chat commands by design in this version (no GUI);
- * the permission node stands in for the faction role gate, whose pure
+ * The GUI leg is BlueprintMenus (house GUI + text parity); both
+ * surfaces enforce the same gates: list/info/export/item resolve only
+ * designs the sender may access (BlueprintModule.accessibleTo - a
+ * design the sender cannot access reads exactly like one that does
+ * not exist), and the approval subcommands require the permission
+ * node, which stands in for the faction role gate, whose pure
  * predicate is ApprovalBook.canApprove for API callers.
  */
 public class BlueprintCommands {
@@ -57,22 +62,120 @@ public class BlueprintCommands {
             case "import" -> importByCode(sender, args);
             case "importfile" -> importFile(sender, args);
             case "item" -> item(sender, args);
+            case "menu", "gui" -> menu(sender);
             default -> usage(sender);
         };
     }
 
-    public List<String> tabComplete(String[] args) {
+    private boolean menu(CommandSender sender) {
+        Player player = requirePlayer(sender);
+        if (player == null) return true;
+        module.menus().open(player);
+        return true;
+    }
+
+    // ---------------------------------------------------------- completion
+
+    /** The data the completion logic draws on, gathered live per call. */
+    record CompletionData(List<String> blueprintIds, List<String> approvableIds,
+                          List<String> factions,
+                          List<String> types, List<String> points,
+                          List<String> importFiles, List<String> exportCodes,
+                          Map<String, List<String>> approvalsByFaction) {
+    }
+
+    public List<String> tabComplete(CommandSender sender, String[] args) {
+        List<String> ids = module.store().all().stream()
+                .filter(blueprint -> module.accessibleTo(sender, blueprint))
+                .map(Blueprint::id).toList();
+        // The approve/revoke handlers resolve ANY design by name (their
+        // gate is the approve permission, not read access - the same
+        // reach the GUI approve picker has over store().all()), so
+        // their completion draws on the unfiltered set. Read positions
+        // keep the accessible set above; privacy is untouched there.
+        List<String> approvableIds = module.store().all().stream()
+                .map(Blueprint::id).toList();
+        java.util.Set<String> factions = new java.util.TreeSet<>();
+        factions.addAll(module.store().approvals().approvals().keySet());
+        factions.addAll(module.store().approvals().categoryPolicies().keySet());
+        java.util.Set<String> types = new java.util.TreeSet<>(BlueprintRules.REQUIRED_POINTS.keySet());
+        types.add("GENERIC");
+        java.util.Set<String> points = new java.util.TreeSet<>();
+        for (java.util.Set<String> required : BlueprintRules.REQUIRED_POINTS.values()) points.addAll(required);
+        for (Blueprint blueprint : module.store().all()) {
+            types.add(blueprint.buildingType());
+            points.addAll(blueprint.functionalPoints().keySet());
+        }
+        Map<String, List<String>> approvalsByFaction = new java.util.TreeMap<>();
+        module.store().approvals().approvals().forEach((faction, byBlueprint) ->
+                approvalsByFaction.put(faction, List.copyOf(byBlueprint.keySet())));
+        return complete(new CompletionData(ids, approvableIds, List.copyOf(factions),
+                List.copyOf(types), List.copyOf(points), directoryNames("imports", true),
+                directoryNames("exports", false), approvalsByFaction), args);
+    }
+
+    /** File names in blueprints/&lt;sub&gt; ending .json; codes are names with the suffix cut. */
+    private List<String> directoryNames(String sub, boolean keepSuffix) {
+        File[] files = new File(module.blueprintsDir(), sub)
+                .listFiles((dir, name) -> name.toLowerCase().endsWith(".json"));
+        if (files == null) return List.of();
+        List<String> names = new java.util.ArrayList<>();
+        for (File file : files) {
+            String name = file.getName();
+            names.add(keepSuffix ? name : name.substring(0, name.length() - ".json".length()));
+        }
+        names.sort(String::compareTo);
+        return names;
+    }
+
+    /**
+     * Pure completion logic (unit-tested): every argument position of
+     * every subcommand offers its real candidates. Read positions
+     * (info/share/export/item) offer the sender-accessible set only,
+     * so completion never leaks the name of a design the sender could
+     * not open; the approve position and the revoke fallback offer
+     * the full set instead, because those handlers resolve any design
+     * by name behind the approve permission - the same reach the GUI
+     * approve picker has - so completion mirrors the handler's reach,
+     * never the caller's read access.
+     */
+    static List<String> complete(CompletionData data, String[] args) {
+        if (args.length == 0) return List.of();
+        String sub = args[0].toLowerCase();
         if (args.length == 1) {
             return filter(List.of("mark", "point", "capture", "list", "info", "share",
-                    "approve", "category", "revoke", "export", "import", "importfile", "item"),
-                    args[0]);
+                    "approve", "category", "revoke", "export", "import", "importfile",
+                    "item", "menu"), args[0]);
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("mark")) {
-            return filter(List.of("a", "b"), args[1]);
+        String prefix = args[args.length - 1];
+        if (args.length == 2) {
+            return filter(switch (sub) {
+                case "mark" -> List.of("a", "b");
+                case "point" -> data.points();
+                case "capture" -> data.types();
+                case "info", "share", "export", "item" -> data.blueprintIds();
+                case "approve", "category", "revoke" -> data.factions();
+                case "import" -> data.exportCodes();
+                case "importfile" -> data.importFiles();
+                default -> List.of();
+            }, prefix);
         }
-        if (args.length == 2 && List.of("info", "share", "export", "item")
-                .contains(args[0].toLowerCase())) {
-            return filter(module.store().all().stream().map(Blueprint::id).toList(), args[1]);
+        if (args.length == 3) {
+            return filter(switch (sub) {
+                case "share" -> List.of("private", "faction", "public");
+                case "approve" -> data.approvableIds();
+                case "category" -> data.types();
+                case "revoke" -> data.approvalsByFaction()
+                        .getOrDefault(args[1], data.approvableIds());
+                default -> List.of();
+            }, prefix);
+        }
+        if (args.length == 4) {
+            return filter(switch (sub) {
+                case "approve" -> List.of("once", "library");
+                case "category" -> List.of("on", "off");
+                default -> List.of();
+            }, prefix);
         }
         return List.of();
     }
@@ -118,7 +221,11 @@ public class BlueprintCommands {
     // ------------------------------------------------------------ library
 
     private boolean list(CommandSender sender) {
-        List<Blueprint> all = module.store().all();
+        // Sharing gate (1.7.5): the list shows only designs the sender
+        // may access - the same set the GUI library and tab completion
+        // offer. A design the sender cannot access is invisible here.
+        List<Blueprint> all = module.store().all().stream()
+                .filter(blueprint -> module.accessibleTo(sender, blueprint)).toList();
         if (all.isEmpty()) return say(sender, "The blueprint library is empty.", NamedTextColor.GRAY);
         say(sender, "Blueprint library (" + all.size() + "):", NamedTextColor.GOLD);
         for (Blueprint blueprint : all) {
@@ -328,9 +435,13 @@ public class BlueprintCommands {
             return null;
         }
         Blueprint blueprint = module.store().find(args[1]);
-        if (blueprint == null) {
+        // Sharing gate (1.7.5): an inaccessible design answers exactly
+        // like a missing one - info/export/item never confirm that a
+        // PRIVATE design exists, let alone hand out its block map.
+        if (blueprint == null || !module.accessibleTo(sender, blueprint)) {
             say(sender, "No blueprint named '" + args[1] + "'. Try /core blueprint list.",
                     NamedTextColor.RED);
+            return null;
         }
         return blueprint;
     }
@@ -344,6 +455,7 @@ public class BlueprintCommands {
     private boolean usage(CommandSender sender) {
         say(sender, "Blueprint commands:", NamedTextColor.GOLD);
         for (String line : List.of(
+                "menu - open the blueprint GUI (every command below has a button there)",
                 "mark a|b - mark capture corners; point <name> - mark a functional point",
                 "capture <type> <name> - save the marked region",
                 "list / info <name> / share <name> <private|faction|public>",

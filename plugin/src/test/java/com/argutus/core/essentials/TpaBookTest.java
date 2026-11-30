@@ -86,6 +86,25 @@ class TpaBookTest {
     }
 
     @Test
+    void outgoingMirrorsPendingFor() {
+        // Added in 1.7.5 for the essentials GUI hub, which renders the
+        // requester's own pending state from outgoing().
+        TpaBook book = new TpaBook();
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        assertTrue(book.outgoing(a, 1_000L, TIMEOUT).isEmpty());
+        book.request(a, b, 1_000L);
+        assertEquals(b, book.outgoing(a, 2_000L, TIMEOUT).orElseThrow().target());
+        assertEquals(a, book.pendingFor(b, 2_000L, TIMEOUT).orElseThrow().requester());
+        assertTrue(book.outgoing(b, 2_000L, TIMEOUT).isEmpty());
+        // Expiry and replacement behave exactly like pendingFor.
+        assertTrue(book.outgoing(a, 1_000L + TIMEOUT, TIMEOUT).isEmpty());
+        book.request(a, b, 2_000L);
+        assertTrue(book.cancel(a));
+        assertTrue(book.outgoing(a, 2_500L, TIMEOUT).isEmpty());
+    }
+
+    @Test
     void clearPlayerDropsBothDirections() {
         TpaBook book = new TpaBook();
         UUID a = UUID.randomUUID();

@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BlueprintRulesTest {
@@ -115,5 +116,33 @@ class BlueprintRulesTest {
         Blueprint blueprint = design(Sharing.PRIVATE, Map.of(), "GENERIC");
         assertTrue(BlueprintRules.canAccess(STRANGER, blueprint, Set.of(), Set.of("d-1")));
         assertFalse(BlueprintRules.canAccess(STRANGER, blueprint, Set.of(), Set.of("other")));
+    }
+
+    // ------------------------------------------------------------ single-token rule
+
+    /**
+     * The 1.7.6 parity mop-up (re-audit NEW-2): the GUI's chat
+     * prompts validate point names, capture types/names and faction
+     * keys against the single-token shape the text leg reads, via
+     * BlueprintRules.tokenProblem. One word passes; anything the
+     * text commands could never produce or address is refused.
+     */
+    @Test
+    void singleTokensPassTheTokenRule() {
+        assertNull(BlueprintRules.tokenProblem("cells"));
+        assertNull(BlueprintRules.tokenProblem("guard-post"));
+        assertNull(BlueprintRules.tokenProblem("PRISON"));
+        assertNull(BlueprintRules.tokenProblem("my-faction_2"));
+    }
+
+    @Test
+    void blankAndSpacedValuesFailTheTokenRule() {
+        assertTrue(BlueprintRules.tokenProblem(null) != null);
+        assertTrue(BlueprintRules.tokenProblem("") != null);
+        assertTrue(BlueprintRules.tokenProblem("   ") != null);
+        assertTrue(BlueprintRules.tokenProblem("two words") != null);
+        assertTrue(BlueprintRules.tokenProblem("tab\tname") != null);
+        assertTrue(BlueprintRules.tokenProblem(" leading") != null);
+        assertTrue(BlueprintRules.tokenProblem("trailing ") != null);
     }
 }

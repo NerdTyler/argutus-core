@@ -33,14 +33,18 @@ import java.util.UUID;
  * All rules live in the pure classes (BlueprintMath, BlueprintRules,
  * ApprovalBook); this class is only the Bukkit-facing shell.
  *
- * Approvals are managed from chat commands (see BlueprintCommands) -
- * there is deliberately no approval GUI in this version.
+ * Two player surfaces share this module: the chat commands
+ * (BlueprintCommands) and the chest GUI (BlueprintMenus, opened with
+ * /core blueprint menu). Both enforce the same sharing gate through
+ * {@link #accessibleTo} - since 1.7.5 a blueprint's sharing level is
+ * real on every read/mint path, not just in the data model.
  */
 public class BlueprintModule implements CoreModule {
 
     private final ArgutusCore plugin;
     private BlueprintStore store;
     private BlueprintCommands commands;
+    private BlueprintMenus menus;
     private boolean active;
     private int maxSize = 32;
     private int maxBlocks = 20000;
@@ -75,6 +79,10 @@ public class BlueprintModule implements CoreModule {
         }
         if (seeded > 0) store.save();
         commands = new BlueprintCommands(this);
+        com.argutus.core.module.ChatPrompt prompt = new com.argutus.core.module.ChatPrompt(plugin);
+        menus = new BlueprintMenus(this, prompt);
+        plugin.getServer().getPluginManager().registerEvents(menus, plugin);
+        plugin.getServer().getPluginManager().registerEvents(prompt, plugin);
         plugin.getServer().getPluginManager().registerEvents(new BlueprintListener(this), plugin);
         BlueprintHook.register(new BlueprintHook(this));
         active = true;
@@ -96,8 +104,14 @@ public class BlueprintModule implements CoreModule {
     }
 
     @Override
+    public String menuCommand() {
+        return "core blueprint menu";
+    }
+
+    @Override
     public List<String> helpLines() {
         return List.of(
+                "/core blueprint menu - open the blueprint GUI (library, capture, sharing, approvals)",
                 "/core blueprint list - browse the blueprint library",
                 "/core blueprint capture <type> <name> - save the marked region as a blueprint",
                 "/core blueprint export <name> - get a share code for a blueprint");
@@ -122,6 +136,33 @@ public class BlueprintModule implements CoreModule {
 
     public BlueprintCommands commands() {
         return commands;
+    }
+
+    public BlueprintMenus menus() {
+        return menus;
+    }
+
+    /**
+     * The sharing gate every player surface applies (1.7.5 parity fix):
+     * may this sender see/use this blueprint at all? Delegates to
+     * {@link BlueprintRules#canAccess} with the sender's redeemed set.
+     *
+     * Conservative defaults, named: PRIVATE means owner-only (plus
+     * stock, which is public by definition, and players who redeemed
+     * the design's item). FACTION sharing resolves against an EMPTY
+     * member set on Core's own surfaces - Core has no faction
+     * membership feed, so rather than guess membership (and leak), a
+     * faction design is author/redeemed-only here until a membership
+     * source exists. NPC-build eligibility (ApprovalBook) is a
+     * separate rule and is unchanged. A non-player sender resolves as
+     * an anonymous viewer: stock and PUBLIC designs only.
+     */
+    public boolean accessibleTo(org.bukkit.command.CommandSender sender, Blueprint blueprint) {
+        if (sender instanceof Player player) {
+            return BlueprintRules.canAccess(player.getUniqueId(), blueprint,
+                    java.util.Set.of(), store.redeemedBy(player.getUniqueId()));
+        }
+        return BlueprintRules.canAccess(null, blueprint, java.util.Set.of(), java.util.Set.of());
     }
 
     public boolean active() {

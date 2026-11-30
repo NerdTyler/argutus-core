@@ -56,6 +56,15 @@ public class EssentialsCommands implements CommandExecutor, TabCompleter {
     private boolean setHome(CommandSender sender, String[] args) {
         Player player = asPlayer(sender);
         if (player == null) return true;
+        // 1.7.12 (audit N1): a home name is one token. Extra tokens
+        // are refused with the name rule, never silently dropped -
+        // the text leg treats a multi-word name exactly as the GUI
+        // sethome prompt now does.
+        if (args.length > 1) {
+            tell(player, NamedTextColor.RED,
+                    "Home names are 1-16 characters: letters, digits, _ or -.");
+            return true;
+        }
         int limit = plugin.getConfig().getInt("essentials.home-limit", 3);
         HomeBook.SetResult result = module.homes().setHome(
                 player.getUniqueId(), args.length > 0 ? args[0] : null,
@@ -136,6 +145,9 @@ public class EssentialsCommands implements CommandExecutor, TabCompleter {
         }
         int timeout = plugin.getConfig().getInt("essentials.tpa-timeout-seconds", 60);
         module.tpa().request(player.getUniqueId(), target.getUniqueId(), System.currentTimeMillis());
+        // A request arriving while the target's hub is open appears
+        // in it without a reopen (GUI-flow S10).
+        if (module.menus() != null) module.menus().refreshHubIfOpen(target);
         tell(player, NamedTextColor.GREEN, "Teleport request sent to " + target.getName()
                 + ". It expires in " + timeout + " seconds.");
         tell(target, NamedTextColor.GOLD, player.getName() + " wants to teleport to you.");
@@ -161,6 +173,7 @@ public class EssentialsCommands implements CommandExecutor, TabCompleter {
         }
         tell(player, NamedTextColor.GREEN, "Accepted. " + requester.getName() + " is teleporting to you.");
         tell(requester, NamedTextColor.GREEN, player.getName() + " accepted your teleport request.");
+        if (module.menus() != null) module.menus().refreshHubIfOpen(requester);
         requester.teleport(player.getLocation());
         return true;
     }
@@ -179,6 +192,7 @@ public class EssentialsCommands implements CommandExecutor, TabCompleter {
         Player requester = Bukkit.getPlayer(pending.get().requester());
         if (requester != null) {
             tell(requester, NamedTextColor.RED, player.getName() + " denied your teleport request.");
+            if (module.menus() != null) module.menus().refreshHubIfOpen(requester);
         }
         return true;
     }
@@ -186,8 +200,16 @@ public class EssentialsCommands implements CommandExecutor, TabCompleter {
     private boolean tpaCancel(CommandSender sender) {
         Player player = asPlayer(sender);
         if (player == null) return true;
+        Optional<TpaBook.Request> outgoing = module.tpa().outgoing(
+                player.getUniqueId(), System.currentTimeMillis(),
+                plugin.getConfig().getLong("essentials.tpa-timeout-seconds", 60) * 1000L);
         if (module.tpa().cancel(player.getUniqueId())) {
             tell(player, NamedTextColor.GRAY, "Your teleport request was cancelled.");
+            // The target's open hub loses its accept/deny tiles too.
+            if (module.menus() != null && outgoing.isPresent()) {
+                Player target = Bukkit.getPlayer(outgoing.get().target());
+                if (target != null) module.menus().refreshHubIfOpen(target);
+            }
         } else {
             tell(player, NamedTextColor.RED, "You have no outgoing teleport request.");
         }

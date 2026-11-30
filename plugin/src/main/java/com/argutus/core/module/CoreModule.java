@@ -24,4 +24,17 @@ public interface CoreModule {
     default List<String> helpLines() {
         return List.of();
     }
+
+    /**
+     * The command (no leading slash) that opens this module's GUI, or
+     * null when the module has no GUI leg. The /core menu hub reads
+     * this alongside {@link #helpLines()} from the one live module
+     * list, so the hub and /core help can never diverge: a module
+     * with a menu appears in the hub as a button dispatching this
+     * command as the player (the performCommand pattern), and a
+     * module without one appears as a plain info tile.
+     */
+    default String menuCommand() {
+        return null;
+    }
 }

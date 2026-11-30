@@ -1,17 +1,20 @@
 name: ArgutusCore
-version: 1.7.4-hybrid1
+version: 1.7.13-hybrid1
 main: com.argutus.core.ArgutusCore
 api-version: '1.21'
 author: Gord (for Argutus Gaming)
 description: House core plugin - essentials module (homes, tpa, warps, back, msg, afk), jobs module (Vault-paid jobs), skills module (passive skills fed by base XP and jobs overflow), feller module (tree felling; every felled log pays and grants Woodcutting credit), guide module (new-player guide book, /guide and first-join gift), market module (/market chest GUI over DivinityEconomy), livestock module (Phase 5 animal husbandry for the Farmer job - provenance-tagged herds) and blueprints module (/core blueprint - building design library with capture, sharing, export/import, faction approvals and author royalties).
 softdepend: [Vault, DivinityEconomy, PlaceholderAPI]
 commands:
+  essentials:
+    description: Open the essentials GUI (homes, warps, teleport requests, messages, AFK)
+    usage: /essentials
   annals:
     description: The Annals — the append-only world chronicle
-    usage: /annals [book|export|correct]
+    usage: /annals [book|gui|export|correct]
   core:
-    description: ArgutusCore info, help and config reload
-    usage: /core help
+    description: ArgutusCore info, help, module hub and config reload
+    usage: /core [help | menu | reload | blueprint ...]
     permission: argutuscore.core
   jobs:
     description: Jobs - join jobs, check earnings and stats
@@ -23,7 +26,7 @@ commands:
     permission: argutuscore.livestock
   skills:
     description: Skills - your six skill levels and progress
-    usage: /skills
+    usage: /skills [menu]
     permission: argutuscore.skills
   skill:
     description: Skills - one skill in detail

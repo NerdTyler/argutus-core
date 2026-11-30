@@ -19,6 +19,7 @@ public final class AnnalsModule implements CoreModule {
 
     private final ArgutusCore plugin;
     private AnnalsStore store;
+    private AnnalsMenus menus;
 
     public AnnalsModule(ArgutusCore plugin) { this.plugin = plugin; }
 
@@ -27,17 +28,28 @@ public final class AnnalsModule implements CoreModule {
     @Override public boolean enable() {
         store = new AnnalsStore(new File(plugin.getDataFolder(), "annals.yml"));
         if (store.size() == 0) backfill();
+        // The GUI leg (FA-CORE-2, 1.7.8): the panel whose admin
+        // actions dispatch the /annals text commands themselves.
+        com.argutus.core.module.ChatPrompt prompt = new com.argutus.core.module.ChatPrompt(plugin);
+        menus = new AnnalsMenus(plugin, this, prompt);
+        plugin.getServer().getPluginManager().registerEvents(menus, plugin);
+        plugin.getServer().getPluginManager().registerEvents(prompt, plugin);
         plugin.getLogger().info("Annals: chronicle open with " + store.size() + " entries.");
         return true;
     }
 
     @Override public void disable() {}
 
+    @Override public String menuCommand() { return "annals gui"; }
+
     @Override public List<String> helpLines() {
-        return List.of("/annals — read the world chronicle (append-only); /annals book — this volume as a book; /annals export — JSON for the wiki");
+        return List.of("/annals — read the world chronicle (append-only); /annals gui — the chronicle panel; /annals book — this volume as a book; /annals export — JSON for the wiki");
     }
 
     public AnnalsStore store() { return store; }
+
+    /** The GUI panel; created on enable. */
+    public AnnalsMenus menus() { return menus; }
 
     public Map<String, Object> record(String type, String text) { return store.append(type, text, "", false); }
     public Map<String, Object> correct(String entryId, String text) { return store.append("CORRECTION", text, entryId, false); }

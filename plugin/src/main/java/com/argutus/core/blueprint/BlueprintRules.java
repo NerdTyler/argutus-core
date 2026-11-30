@@ -59,6 +59,29 @@ public final class BlueprintRules {
     }
 
     /**
+     * The single-token rule the text leg enforces by construction:
+     * command arguments are split on whitespace, so a point name, a
+     * capture type or name, or an approval faction key is always
+     * exactly one whitespace-free token. Returns why the given value
+     * breaks that rule, or null when the value is a usable token.
+     * The GUI's chat prompts validate against this before acting, so
+     * the menu cannot mint a name (or point, or faction key) the
+     * text commands could never produce or address (1.7.6 parity
+     * mop-up, re-audit NEW-2).
+     */
+    public static String tokenProblem(String value) {
+        if (value == null || value.isBlank()) {
+            return "it is empty";
+        }
+        for (int i = 0; i < value.length(); i++) {
+            if (Character.isWhitespace(value.charAt(i))) {
+                return "it contains spaces";
+            }
+        }
+        return null;
+    }
+
+    /**
      * Player-level library access: may this player use this blueprint?
      *
      * The author always can. Stock blueprints are public by definition.

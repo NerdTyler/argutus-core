@@ -1,6 +1,7 @@
 package com.argutus.core.livestock;
 
-import com.argutus.core.jobs.Job;
+import com.argutus.core.module.Format;
+
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.Command;
@@ -77,11 +78,8 @@ public class LivestockCommands implements CommandExecutor, TabCompleter {
             tell(player, NamedTextColor.GRAY,
                     "  Total: " + herd.totalAnimals() + " animal(s), " + herd.totalSpecies() + " species.");
         }
-        boolean farmer = module.jobsModule() != null
-                && module.jobsModule().book().data(player.getUniqueId()).jobs().contains(Job.FARMER);
-        if (!farmer) {
-            tell(player, NamedTextColor.YELLOW,
-                    "You are not a Farmer - livestock XP still accrues, but money needs /jobs join farmer.");
+        if (!module.isFarmer(player.getUniqueId())) {
+            tell(player, NamedTextColor.YELLOW, LivestockText.NOT_FARMER_LINE);
         }
         tell(player, NamedTextColor.GRAY,
                 "Counts cover loaded animals only; unloaded stock keeps its tags.");
@@ -102,7 +100,7 @@ public class LivestockCommands implements CommandExecutor, TabCompleter {
                         ? "other" : HerdBook.display(entry.getKey());
                 double xp = module.xpRates().rate(activity, entry.getKey());
                 parts.add(label + " " + module.formatMoney(entry.getValue())
-                        + (xp > 0 ? " +" + trimNumber(xp) + " XP" : ""));
+                        + (xp > 0 ? " +" + Format.trimNumber(xp) + " XP" : ""));
             }
             tell(sender, NamedTextColor.GRAY, activity.displayName() + ": " + String.join(", ", parts));
         }
@@ -128,12 +126,6 @@ public class LivestockCommands implements CommandExecutor, TabCompleter {
 
     private void tell(CommandSender sender, NamedTextColor color, String text) {
         sender.sendMessage(Component.text(text, color));
-    }
-
-    private static String trimNumber(double value) {
-        return value == Math.rint(value)
-                ? Long.toString(Math.round(value))
-                : String.format("%.2f", value);
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.argutus.core.jobs;
 
 import com.argutus.core.ArgutusCore;
 import com.argutus.core.module.CoreModule;
+import com.argutus.core.module.Format;
 import com.argutus.core.storage.PlayerFiles;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -168,6 +169,11 @@ public class JobsModule implements CoreModule {
     @Override
     public void reload() {
         readConfig();
+    }
+
+    @Override
+    public String menuCommand() {
+        return "jobs menu";
     }
 
     @Override
@@ -353,7 +359,7 @@ public class JobsModule implements CoreModule {
         if (actionBarNotes && (outcome.money() > 0 || xpForNote > 0)) {
             String note = outcome.money() > 0
                     ? "+" + formatMoney(outcome.money()) + " (" + job.displayName() + ")"
-                    : "+" + trimNumber(xpForNote) + (routed ? " XP (" : " XP banked (") + job.displayName() + ")";
+                    : "+" + Format.trimNumber(xpForNote) + (routed ? " XP (" : " XP banked (") + job.displayName() + ")";
             player.sendActionBar(Component.text(note, NamedTextColor.GOLD));
         }
         return outcome;
@@ -612,9 +618,5 @@ public class JobsModule implements CoreModule {
         } catch (IllegalArgumentException e) {
             return null;
         }
-    }
-
-    static String trimNumber(double value) {
-        return value == Math.rint(value) ? Long.toString(Math.round(value)) : String.format("%.2f", value);
     }
 }

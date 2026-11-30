@@ -39,6 +39,50 @@ public class JobBook {
         OK, ALREADY_MEMBER, NOT_MEMBER, MAX_JOBS, SWAP_USED
     }
 
+    /** The shape of a job-set difference, for per-change application. */
+    public enum ChangeShape {
+        NONE, JOIN, LEAVE, SWAP, MULTIPLE
+    }
+
+    /**
+     * A classified set difference: for JOIN, {@code joined} is the one
+     * added job; for LEAVE, {@code left} is the one removed job; for
+     * SWAP both are set; for NONE and MULTIPLE both are null.
+     */
+    public record SetChange(ChangeShape shape, Job joined, Job left) {
+    }
+
+    /**
+     * Classifies the difference between a live job set and a target
+     * set. Since the 1.7.5 parity fix the /jobs GUI and the /jobs text
+     * commands share ONE membership rule - the per-change rule of
+     * {@link #join}/{@link #leave}/{@link #swap} - and the GUI uses
+     * this classifier to turn an edited pick set into the single
+     * change the rule allows (or MULTIPLE, which it refuses).
+     */
+    public static SetChange classifyChange(Set<Job> current, Set<Job> target) {
+        Set<Job> added = EnumSet.noneOf(Job.class);
+        added.addAll(target);
+        added.removeAll(current);
+        Set<Job> removed = EnumSet.noneOf(Job.class);
+        removed.addAll(current);
+        removed.removeAll(target);
+        if (added.isEmpty() && removed.isEmpty()) {
+            return new SetChange(ChangeShape.NONE, null, null);
+        }
+        if (added.size() == 1 && removed.isEmpty()) {
+            return new SetChange(ChangeShape.JOIN, added.iterator().next(), null);
+        }
+        if (removed.size() == 1 && added.isEmpty()) {
+            return new SetChange(ChangeShape.LEAVE, null, removed.iterator().next());
+        }
+        if (added.size() == 1 && removed.size() == 1) {
+            return new SetChange(ChangeShape.SWAP,
+                    added.iterator().next(), removed.iterator().next());
+        }
+        return new SetChange(ChangeShape.MULTIPLE, null, null);
+    }
+
     public static class PlayerData {
         private final Set<Job> jobs = EnumSet.noneOf(Job.class);
         private boolean selectionCommitted;
@@ -225,10 +269,27 @@ public class JobBook {
     }
 
     /**
-     * Applies a whole job set at once (the GUI selection flow). During
-     * initial selection this is the commit itself: free, and it closes
-     * the selection. After that, an unchanged set is a no-op (free); a
-     * different set is the day's one change.
+     * Applies a whole job set at once. During initial selection this is
+     * the commit itself: free, and it closes the selection. After that,
+     * an unchanged set is a no-op (free); a different set is the day's
+     * one change.
+     *
+     * @deprecated Since 1.7.5 the /jobs GUI no longer calls this: the
+     * interface-parity fix unified the GUI and the text commands on
+     * the per-change rule ({@link #join}/{@link #leave}/{@link #swap},
+     * classified by {@link #classifyChange}), so a whole-set edit can
+     * no longer ride on one daily change. Retained only for API
+     * compatibility with any existing caller.
+     *
+     * <p>Retention re-verified in the 1.7.13 code-quality pass: a
+     * workspace-wide grep (all *.java, plus all file types across the
+     * twelve sibling plugin repos) finds NO production caller - only
+     * this definition and JobBookTest. It stays anyway: it is public
+     * API on a module the suite consumes reflectively by name (the
+     * CoreHook pattern), its tests pin the superseded whole-set rule
+     * as the record of why the per-change rule exists, and deleting
+     * it would drop the suite below its test-count floor for zero
+     * runtime gain.
      */
     public ChangeResult selectJobs(UUID player, Set<Job> selection, LocalDate today, int maxJobs) {
         PlayerData data = data(player);
