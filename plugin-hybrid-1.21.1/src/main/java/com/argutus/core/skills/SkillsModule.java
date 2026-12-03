@@ -352,6 +352,48 @@ public class SkillsModule implements CoreModule {
                 combatKnockbackPerLevel, perkCapLevel, combatKnockbackMax);
     }
 
+    // ------------------------------------------- cross-plugin snapshot API
+
+    /**
+     * CROSS-PLUGIN API - the C-1 seam (v1.7.14, for ArgutusMmo Ch.1):
+     * a read-only reflective snapshot of a player's six skill levels
+     * plus their Combat perk values (the damage bonus vs mobs and the
+     * PvP knockback-resistance smoothing, exactly as
+     * {@link #combatDamageBonus(UUID)} and
+     * {@link #combatKnockbackBonus(UUID)} compute them).
+     *
+     * <p>External plugins reach this reflectively, the house hook
+     * pattern: {@code ArgutusCore#modules()} -> the module whose
+     * {@code name()} is {@code "skills"} -> this method. The result
+     * is a {@link SkillSnapshot}: an immutable record of primitives
+     * copied at call time, so it carries no mutation path back into
+     * Core state and later XP gains never move it.
+     *
+     * <p>Read-only and null-safe, in the BlueprintHook discipline: an
+     * unknown or fresh player (or a null id) yields the default
+     * snapshot - every skill at its starting level, Combat perks at
+     * their starting-level values - never null, never an exception.
+     * Settled skills law is untouched: passives only, perk power
+     * still caps at the perk-cap level inside the values read here.
+     */
+    public SkillSnapshot skillSnapshot(UUID player) {
+        if (player == null) {
+            int base = SkillMath.levelFor(0, curveBase, curveGrowth);
+            return new SkillSnapshot(base, base, base, base, base, base,
+                    SkillMath.perkFraction(base, combatDamagePerLevel, perkCapLevel, 1.0),
+                    SkillMath.perkFraction(base, combatKnockbackPerLevel, perkCapLevel, combatKnockbackMax));
+        }
+        return new SkillSnapshot(
+                levelOf(player, Skill.MINING),
+                levelOf(player, Skill.WOODCUTTING),
+                levelOf(player, Skill.EXCAVATION),
+                levelOf(player, Skill.FARMING),
+                levelOf(player, Skill.FISHING),
+                levelOf(player, Skill.COMBAT),
+                combatDamageBonus(player),
+                combatKnockbackBonus(player));
+    }
+
     /** Runs a task on the next tick (used by the listener's attribute restore). */
     public void runNextTick(Runnable task) {
         plugin.getServer().getScheduler().runTask(plugin, task);

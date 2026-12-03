@@ -1,75 +1,353 @@
 ARGUTUS GAMING
 New Player Guide
 
-Two servers, one connected world of races, jobs, factions and companies.
+Two linked servers, one world of races, jobs, factions, companies, faiths, courts and wars.
 
 Keep this book. Lost it? Type /guide for a fresh copy.
 ===
-THE LOOP
-
-Nothing here stands alone:
-Work a JOB to earn money.
-Money buys LAND and power.
-A FACTION is your politics.
-A COMPANY is your business.
-Contracts move money between all of it.
-===
 FIRST STEPS
 
-1. Pick your RACE with /race — choose carefully, the pick is PERMANENT.
+1. Pick your RACE — the picker shows full pros and cons. The choice is PERMANENT.
 2. Join a JOB with /jobs — that is your paycheck.
-3. Sell loot with /sell.
-4. Found or join a faction and claim land.
+3. Found or join a faction with /f.
+4. Start or join a company with /company.
 ===
-RACES — /race
+THE TWO SERVERS
 
-11 races, each with perks, drawbacks and a signature spell:
-Human, Elf, Dwarf, Vampire, Orc, Halfling, Tiefling, Merfolk, Demon, Aarakocra, Treant.
-Read the menu before you click. Forever is a long time.
+HYBRID — the modded world (MC 1.21.1):
+stallion-bids.tun.ply.gg
+Needs the modpack — ask in chat.
+
+VANILLA — Paper 26.3, no mods needed:
+stallion-succeed.tun.ply.gg
+
+Your wallet, race pick, skills and jobs are SHARED between both servers.
+===
+HUB COMMANDS
+
+Every system has a chest-menu hub AND full text commands with tab completion — same powers, your choice.
+/guide — this book
+/f — factions
+/company — companies
+/core — jobs, skills, livestock
+/npc — citizens & the Director
+===
+WORLD RULES
+
+Keep inventory ON: dying drops no gear.
+Phantoms OFF. No fire spread. Mobs can't grief blocks.
+Seasons are currently OFF.
+Voice chat: proximity, 48 blocks. V opens the menu; pick your mic by name; Caps Lock talks. BlueMap: ask in chat.
+===
+CONTROLS
+
+Controllers and keyboards are both welcome here.
+Controller players: the modpack includes Controlify — just plug in and play, menus included.
+Every menu in this book also works by text command.
+===
+THE TREE FELLER
+
+Break a log with an axe while NOT sneaking, and the whole tree cascades down one log at a time.
+Every felled log counts in full toward Woodcutting pay and XP — as if cut by hand.
+Sneak to chop normally.
 ===
 JOBS — /jobs
 
 Miner, Woodcutter, Digger, Farmer, Fisher, Hunter.
-Join up to 3. The first pays 100%, the second 70%, the third 45%.
-Daily cap: 1,000. Past the cap, work pays bonus skill XP instead of money.
+Join up to 3 jobs. Your first pays 100%, the second 70%, the third 45%.
+Specialize — and trade with players who specialized differently.
+===
+JOB RULES
+
+Jobs are the world's one real source of new money — and all jobs share ONE daily cap: 1,000 per day.
+Past the cap, money stops — the overflow converts to BANKED SKILL XP instead.
+Choose up to 3 jobs at once. After that: one swap per day.
+===
+HONEST WORK
+
+Spawner bounty: 500 — paid INSIDE the daily cap. It competes with your other earnings; it does not stack on top.
+Blocks you placed earn nothing when broken. Work the world — don't farm your own placements.
 ===
 SKILLS — /skills
 
 Mining, Woodcutting, Excavation, Farming, Fishing, Combat.
-Skills level up as you work and grant passive perks — double drops, faster work.
-Perk power maxes at level 50. No menus to grind, just play.
+Skills level as you work and grant passive perks — double drops, faster work. Perk power maxes at level 50.
+Skill totals also seat a Technocracy's council.
 ===
-MONEY
+LIVESTOCK — /livestock
 
-/bal shows your balance. /pay sends money.
-/market opens the shop menu — click to sell your loot or buy supplies.
-Prices MOVE: the more the server sells of an item, the less it pays. The market confirms each sale in chat.
+Animal husbandry is Farmer work under the Farming skill.
+THE PROVENANCE LAW: only animals you bred yourself carry provenance — and only provenanced animals ever pay.
+Wild, spawner, spawn-egg and shop animals pay nothing.
+===
+LIVESTOCK PAYOUTS
+
+Breeding pays the breeder; raising pays the BREEDER OF RECORD when a tagged baby grows up.
+Shear, milk and eggs pay on per-animal cooldowns — no animal is a printer.
+Slaughter pays tagged ADULTS only. Babies pay nothing.
+===
+BLUEPRINTS
+
+/core blueprint mark a and mark b set two corners; capture <type> <name> saves the build. list, info, share: your library. export gives a code, import <code> restores it. Faction-approved designs can be NPC-built. Authors earn royalties.
 ===
 FACTIONS — /f
 
-Founding a faction is FREE. Pick one of 11 governments — each taxes, protects and plays differently.
-Press /f and use the menu. Your founding home chunk costs nothing.
+A faction is a state: it claims land, runs a treasury, taxes members, makes law and goes to war.
+Founding is FREE, and your founding home chunk costs nothing.
 Respawn at faction home: 25. Factionless: 50.
+===
+MONARCHY
+
+The King decides alone: tax, treasury, war, kicks. Tax 0–30% (default 15%), changed instantly.
+Perks: upkeep −25%, claims +20%, +10% royal mint on tax. War is instant.
+Leader gone 7+ days: REGENCY — buffs off, upkeep +25%.
+===
+REPUBLIC
+
+An elected President (14-day term, /f elect). Tax, war, big spends and government change need a passed vote.
+Tax: voted, hard-capped 0–20% (default 15%).
+Perks: +10% XP in faction land, claim limit +10, member cap +5.
+===
+REPUBLIC — LAW
+
+A jury of citizens judges. Status offenses (heresy, sedition) cannot be enabled.
+It may forbid debt garnishment — but the default record and credit lockout still apply.
+War needs a 24h vote.
+===
+THEOCRACY
+
+The High Priest leads; 2 of 3 Clergy must agree on war and government change.
+Tax: a mandatory tithe, fixed 10%. It cannot be lowered. Ever.
+Perks: Regen I near the altar, +25% vs undead, free home respawn, upkeep −15%.
+===
+MERCHANT OLIGARCHY
+
+Rule by the 3 richest members (the Board); the Chairman breaks ties.
+Tax: 0–12% (default 5%), plus a 5% cut of members' AuctionHouse sales.
+Perks: interest 2%/week (cap 100), upkeep −10%, member dividend at rich treasuries.
+===
+WARBAND
+
+The Warlord leads — anyone can challenge: /f challenge, a duel; winner leads.
+Tax: 0%. Income is tribute: 15% of members' earnings in enemy or neutral land, plus raid loot.
+Perks: +10% melee abroad; 15 chunks upkeep-free; claims halved.
+===
+COLLECTIVE
+
+No permanent leader — a rotating weekly Coordinator; any member can call a vote, majority rules.
+Tax: 40% weekly, POOLED — surplus over a 1,000 reserve splits back equally.
+Hunger −20% drain, upkeep −10%, members +5.
+===
+FASCIST REGIME
+
+The Supreme Leader decides alone. No Regency — his Deputy replaces an absent Leader at once.
+Tax: Leader sets 10–25% (default 18%).
+Perks: +5% job/market earnings (best in game), upkeep −15%, espionage defence +25%, instant war.
+===
+JUNTA (DICTATORSHIP)
+
+The Commander leads; the officer corps can vote no-confidence and coup at the lowest threshold of any government.
+Tax: fixed levy 15%, rising to 25% in war. Nobody votes.
+Perks: −10% PvP damage in own land; free home respawn.
+===
+ANARCHIST ASSOCIATION
+
+Nobody rules. A Spokesperson holds a title, zero powers. Decisions need a 75% vote. Coup-proof.
+Tax: 0% — enforced. A voluntary pot exists; giving is never compelled.
+Perks: +10% XP everywhere, upkeep −25%.
+===
+FEUDAL PACT
+
+A King rules the capital; Officers are LORDS — their claims are their fief, beyond the King's direct rule.
+Tax: 10% to the fief fund; lords pass 30% up to the royal treasury.
+Biggest claims in the game.
+===
+TECHNOCRACY
+
+The 3 members with the highest total Skill levels form the Council, recalculated weekly. The top one is the Director.
+Tax: Council sets 0–20% (default 10%), 2-of-3 vote.
+Perks: +15% Skills XP, upkeep −10%. No trial by combat — ever.
+===
+CHANGE & STACKING
+
+Government change costs 500 from the treasury: 7-day cooldown, then 24 hours in transition with NO buffs — no buff-hopping before a war.
+Bonuses from race, government and doctrine ADD, never multiply. Caps: XP +50%, PvP damage +15%.
 ===
 LAND CLAIMS
 
-Claims protect your blocks, chests and doors from non-members.
-Cost by size: chunks 1–10 cost 25, 11–20 cost 40, 21+ cost 50.
-Upkeep: 2 a day per chunk for the first 20, then 5, then 10.
-Claims must connect to your home chunk.
+Claims protect blocks, chests and doors from non-members, and must connect to your home chunk.
+Cost: one-time 50 per chunk from the treasury — your balance covers a shortfall. Home chunk is FREE.
+Limit: 10 + 5 per member.
+===
+SEEING CLAIMS
+
+/f map — an ASCII map of claims around you.
+/f claims — your faction's claims, listed with labels.
+In the /f hub, Claims → Chunk Map shows the grid: yours in lime, others in their colors, wilderness gray. Hover: owner + coordinates.
 ===
 TAXES & UPKEEP
 
-Factions tax member balances over 250, once a week.
-The treasury pays land upkeep daily at 4 AM.
-Empty treasury means a warning, then your oldest claims drop after a grace day.
-Feed your treasury.
+Tax: WEEKLY (Sundays 4 AM) on average balance above a 250 floor, at your government's rate.
+Upkeep/chunk: 2/day (1–20), 5 (21–40), 10 (41+).
+Empty treasury = warning, then claims drop after grace (24h; Anarchist 12h).
+===
+DIPLOMACY
+
+Relations: Ally / Truce / Neutral / Enemy, set by your government's rules.
+Hard lock: Fascist regimes can NEVER ally with Republic, Collective or Anarchist factions.
+A Theocracy cannot ally with Demon- or Tiefling-majority factions.
+===
+COUPS & CIVIL WARS
+
+Every government but the Anarchists can be couped from inside — they have nobody to overthrow.
+Junta officers coup at the lowest threshold of all.
+Failed espionage and unpaid soldiers feed the pressure.
+===
+ESPIONAGE
+
+Recon, map theft, treasury theft, coup plots, decapitation strikes — priced and risky; no defence is perfect.
+Defence: Fascist +25%, Junta +15%, Theocracy +10%.
+Anarchists: wide open, half yield — no central state to rob.
+===
+THE MILITARY
+
+Members enlist, hold ranks, draw daily pay from the treasury and muster for war.
+Junta, Fascist, Warband pay ×1.3 premium. Anarchists: militia only, paid on muster days.
+Unpaid soldiers feed unrest.
+===
+RACES — /race
+
+10 base races, each with perks, drawbacks and ONE signature active (sneak + right-click, empty hand; cooldowns, no mana).
+The pick is PERMANENT — admin-only to change. Read the picker first. You get a one-time starter kit.
+===
+HUMAN
+
++25% XP from all sources; hunger drains 20% slower.
+No weaknesses — the baseline.
+Active: RALLY — heal 6 HP and gain Speed I for 10s. 90s cooldown.
+===
+ELF
+
++10% movement speed; fall damage −50%; arrow damage +20%; Night Vision in darkness.
+Max health 18 (9 hearts). Mining Fatigue below Y=0.
+Active: ENTANGLE — root the target you look at (12 blocks) for 3s. 60s cooldown.
+===
+DWARF
+
+Max health 24 (12 hearts). Haste I below Y=40; Night Vision below Y=30; 15% chance ores drop double.
+8% slower movement; hunger drains 25% faster in surface daylight.
+Active: STONEFORM — Resistance III + Slowness I for 6s. 90s cooldown.
+===
+ORC
+
+Max health 26 (13 hearts). Melee damage +15%. Resistance I below half health.
+XP gain −25%; hunger drains 30% faster; bow damage −20%.
+Active: WAR CRY — Strength II + Speed I, 8s; nearby allies get Strength I. 90s.
+===
+HALFLING
+
+Luck bonus; 25% chance crops drop double; fall damage −75%; mobs notice you later.
+Max health 18 (9 hearts). Melee damage −15%.
+Active: VANISH — Invisibility for 6s; breaks if you attack. 75s cooldown.
+===
+TIEFLING
+
+Fire damage −50%. Night Vision in darkness. Hellish Rebuke: a 20% chance attackers catch fire.
+Freezes twice as fast in powder snow; healing potions 25% weaker.
+Active: INFERNO — ignite every enemy within 5 blocks. 75s cooldown.
+===
+AARAKOCRA
+
+True flight, and Slow Falling airborne — falls never kill you.
+Health 12. Flight burns hunger; banned in diamond/netherite armor and rain; Weakness I below Y=20.
+Active: DIVE BOMB — dive; next melee hit within 3s deals +100% damage. 45s.
+===
+TREANT
+
+Photosynthesis: sunlight refills hunger, stops drain. Regen I in rain. Crops near you grow faster. Health 22.
+Fire +50%, longer burns; axes +25% vs you. Without sun, hunger drains 2×.
+BLOOM: heal allies (6 blocks) 4 HP + crop burst. 75s.
+===
+MERFOLK
+
+Water breathing + underwater Night Vision. Ocean: fast swim, trident +25% (rivers +10%). Rain pauses dry-out.
+Dry-out: after 5 dry minutes, Weakness I + Slowness I until immersed.
+TIDAL SURGE: radial knockback + Slowness; resets dry-out. 60s.
+===
+DEMON
+
+Immune to fire and lava — you swim in lava. Strength I in the Nether. Melee hits ignite targets.
+Water is acid: damage over time in water or rain. Slowness I in cold biomes.
+FLAME LEAP: blink 10 blocks; arrival ignites the ground. 60s.
+===
+THE VAMPIRE PACKAGE
+
+Vampire is a SUBRACE — an overlay on any base race. It wins the sun, sleep, night-senses and feeding axes; your race keeps everything else.
+At night: Strength I, Speed I, Night Vision. Hunger does not drain.
+===
+VAMPIRE TRAITS
+
+Lifesteal: heal 20% of melee damage dealt.
+Hostile mobs ignore you — unless you attack first.
+Sun burns you slowly (no ignition). Shade, water, a helmet: safe.
+Food restores only 50% hunger. You cannot sleep.
+===
+FEEDING
+
+Right-click a mob or player, empty hand. No damage — a drink.
+Mob: +2 hunger + saturation. Player: 2 hunger transfers from their bar to yours.
+2s cooldown. Undead give nothing; no feeding on vampires.
+===
+SUMMON THRALL
+
+While Vampire is carried, Summon Thrall REPLACES your race's signature active.
+A random hostile mob fights for you for 30s — never a creeper or enderman, no loot or XP. One at a time. 90s cooldown.
+Cure it and your own active returns.
+===
+BECOMING A VAMPIRE
+
+Two doors in. CHOSEN: take Vampire at race selection, on any base race.
+TURNED: a vampire offers — you accept or refuse. Turning is never forced.
+Sire lineage — who turned whom — is recorded permanently, even through a cure.
+===
+ACCIDENTAL TURNING
+
+Each feeding: 0.02 transmission chance, accumulating over a rolling 7-day window. One sip is a gamble; nightly is not.
+The victim must survive the feeding for transmission to take hold.
+Players are exposed exactly as citizens.
+===
+THE BLESSING & THE CURE
+
+A temple BLESSING blocks transmission entirely while it holds (30 days, renewable). Feeding still harms — the sickness cannot start.
+The only cure: the Faith temple cure rite. No potion lifts vampirism.
+===
+CONFIRMING THE CURE
+
+A cure is PROVISIONAL. Confirm by pilgrimage within 30 days, or relapse in 4 stages × 7 days:
+THE STIRRING → THE THIRST → THE SHADOW → FULL RELAPSE.
+Finish the pilgrimage before the last stage: relapse halts, cure confirmed.
+===
+CURSED TREANT
+
+Treant + Vampire, bespoke: the curse wins the sun axis — moonlight feeding replaces photosynthesis, Verdant Presence becomes GRAVE BLOOM.
+Kept: health 22, rain regeneration (rain is your safest daytime), fire +50%, axes +25%.
+===
+BLOOD DEMON
+
+Demon + Vampire, bespoke. Sun damage is NOT fire damage — immunity won't save you. Submerged in LAVA, you're beyond the sun's reach.
+Water stays acid — unless fed: the BLOOD-WARD lets a fed demon cross. Blood is food and passport.
+===
+SUBRACE UNITY
+
+Factions read your EFFECTIVE race: Vampire while you carry it, base race otherwise — one rule for ethnostates, homelands, migration.
+A cure can quietly end a Vampire ethnostate.
+In the Nether, the night package is always on.
 ===
 COMPANIES — /company
 
-Companies are businesses, separate from factions — you can belong to BOTH at once.
-Found one, hire employees, set payday wages, claim an HQ.
-A company can hold land inside faction land — with that faction's permission.
+Companies are businesses, separate from factions — belong to both at once.
+Found one, hire employees, set wages, claim an HQ.
+It keeps its own treasury under a CEO and board — every payout comes from it. A broke shell pays nobody.
 ===
 CONTRACTS
 
@@ -78,53 +356,234 @@ Post a job with escrow, or take work, deliver, get paid.
 Governments post STATE contracts paid from their treasuries.
 Chartered companies get first pick of state work.
 ===
-GOVERNMENT CLIMATE
+THE EXCHANGE
 
-Where your company sits matters.
-A Fascist state charters and protects you — and can nationalize you.
-A free state cannot touch you — and offers no state contracts.
-Control buys safety. Freedom buys margin. Pick your poison.
+Companies buy and sell goods with their OWN money.
+If a treasury can't cover a full sale, you get a clearly reported PARTIAL FILL — never phantom money.
+No payout is free: a real treasury shrinks by exactly that much.
 ===
-VOICE CHAT
+BANKING
 
-Proximity voice chat, range 48 blocks.
-Press V for the voice menu — select your microphone BY NAME in the settings.
-Caps Lock is push-to-talk.
-Voice groups let a party talk at any distance.
+Chartered banks take deposits and make loans, on real capital (2,000 minimum to lend).
+RESERVE RULE 0.40: a bank keeps 40% backing against its deposits.
+A bank run can FREEZE withdrawals rather than pay out money that isn't there.
 ===
-CONTROLS
+DEFAULT LADDER
 
-Controllers and keyboards are both welcome here.
-Controller players: the modpack includes Controlify — just plug in and play, menus included.
-Every menu in this book also works by text command.
+Installments auto-draw daily. Miss one and the ladder starts:
+GRACE (3d): notices only, cure any time. PENALTY (7d): daily penalty + DELINQUENT record.
+DEFAULT: collateral executed by Justice order; debt state; court.
 ===
-WORLD RULES
+DEBT & GARNISHMENT
 
-Keep inventory is ON — dying does not drop your gear.
-Phantoms are OFF. Fire does not spread. Mobs cannot grief blocks.
-Live map: tyler-berberian-thinkpad-t480.tailb8a3db.ts.net
-The vanilla server's map adds /vanilla to that address.
+NO ONE GOES TO PRISON FOR DEBT. Default = a credit record, a credit lockout, and court garnishment. Never a cell.
+Garnishment reaches investment income: dividends, share sales, squeeze-out payouts. Floor: 0.10, server-wide.
 ===
-THE TWO SERVERS
+THE STOCK MARKET
 
-HYBRID — the modded main server:
-stallion-bids.tun.ply.gg
-Needs the modpack. Ask in chat for the download link.
+A POOL MODEL, not an order book: the company itself is the counterparty on every buy and sell.
+Price is set once a day at the close, from NET closes (treasury minus debt), book value and earnings. Debt lowers price.
+===
+SHARE RULES
 
-VANILLA — no mods needed:
-stallion-succeed.tun.ply.gg
-Your wallet, race and skills follow you between both servers.
+Squeeze-outs pay the HIGHEST close in the window — the best recent price, not the worst.
+Pledges escrow the pledgor's own shares first. The 5% spread is burned, both ways.
+Dividends keep paying under a performing bank loan.
+===
+COMPANIES & THE STATE
+
+Where your company sits matters: a Fascist state charters and protects you — and can nationalize you.
+Seizure needs a formal case on set grounds, with compensation by government — a Republic pays full market value in cash.
+===
+NPCS — /npc
+
+Citizens and workers — hire them from the /npc menu.
+Every NPC needs a bed, food from the food chest, and wages — or they strike, quit or migrate.
+Workers do one job at a fraction of player speed; they never earn you job money or XP.
+===
+TOWNS
+
+Housed, fed, paid citizens grow your faction: Hamlet 5, Town 10, City 20.
+At Town, NPC companies found themselves on a treasury loan.
+NPCs build roads, bridges and ports; routes charge tolls.
+===
+THE FACTION DIRECTOR
+
+An AI official who runs your faction's routine — food, housing, hiring toward your target.
+It works at the 04:00 cycle, spends only from the treasury, never below the reserve floor, within your daily and per-action caps.
+===
+DIRECTOR MANDATES
+
+OFF — the official sleeps.
+ADVISOR — briefings and proposals only; spends nothing.
+STEWARD — runs the routine: maintenance, food, housing, within caps.
+Set it in the /npc hub's Director panel, or with /npc director.
+===
+VICEROY & THE MACHINES
+
+VICEROY — a Steward plus full growth execution. Claims still queue for your approval. Anarchists clamp at Steward — no viceroys there.
+NPC factions run it on full-auto, handicapped: ~1/3 caps, 0.7× cadence, 15 citizens max.
+===
+THE NEVER LIST
+
+At every mandate, the Director NEVER:
+declares war · nationalizes a company · changes government · purges anyone · overspends its caps · buys claims on its own · votes against player members · runs agents against player factions.
+===
+GREAT PROJECTS
+
+Monumental faction works, raised entirely by NPC labor.
+ZERO-BLOCKS LAW: the leader places ZERO blocks. Materials, money and citizens bind the FACTION, never the leader's hands.
+Progress runs on the daily cycle — no daily chores.
+===
+PROJECTS
+
+ROAD — an inter-claim highway, the caravan backbone.
+WALLS — real fortification around a settlement.
+CATHEDRAL — needs your Faith settlement resolved first. Anarchists propose none.
+GRAND HARBOR — a great port: sea trade, fleets, blockades.
+===
+MORE PROJECTS
+
+AQUEDUCT & GRANARY — water and food security.
+HALL / PALACE — your seat of government in stone. Anarchists propose no Palace.
+THE GREAT WORK — a masterwork at 10× the cathedral's bill; completing it MINTS a one-of-a-kind artifact.
+===
+JOINT & CONQUERED
+
+Any type can be JOINT: shared bills and workforces, all partner leaders consenting.
+Conquered projects keep permanent builder credit in the Annals; a conqueror may raze them.
+Manage projects in the /npc hub or with /npc project.
+===
+MERCENARIES
+
+Bands with captains, hired from one board by players, Directors and companies. Wages are daily, on the 04:00 cycle.
+Unpaid bands warn once, then leave — the debt lands on the public ledger.
+Nobody is forced into PvP they didn't sign for.
+===
+BE A MERCENARY
+
+Join a band, or found your own and sell its swords. Bands earn epithets and renown.
+A band's deeds under orders charge the HIRER as commander.
+Mercenary champions fight trials by combat — one side only.
+===
+LEGITIMACY & SUBJECTS
+
+Legitimacy (0–100) is derived from the event ledger — triumphs, kept oaths, discoveries. It comes from events, never grinding.
+Subjects pay daily tribute and owe a defensive call; refusing costs prestige and legitimacy.
+===
+FRONTIER CHARTERS
+
+Three tiers — Personal, Standard, Grand. Crown issues them and keeps the registry; the one-time fee feeds the FRONTIER BOUNTY FUND.
+Finds in a region credit the charter that reached them; a Grand charter is exclusive.
+===
+THE FIRST-REFUSAL VETO
+
+A charter is not land. It blocks exactly one door: a third party claiming in a chartered region triggers the holder's first-refusal BLOCKING VETO.
+BlueMap shades chartered ground — never what was found there.
+===
+WAR EXHAUSTION
+
+Exhaustion runs 0–100: war days, casualties, pressure — blockades add 0.8/day × fleet effectiveness.
+Wars end by treaty, victory, exhaustion or accepted buy-off — never by timer.
+===
+FAITH — /faith
+
+Factions choose a state faith; a Theocracy is founded WITH its religion.
+Temples are holy ground. Faith spreads through priests, temples and missionaries.
+Holy wars exist: seized temples are grounds, and only the faithful may answer.
+===
+BLESSINGS & PILGRIMAGES
+
+A temple blessing blocks vampirism from taking root while it holds — the civilized defense.
+Pilgrimage confirms a cure (see the relapse ladder). Fast travel, waystones included, VOIDS it — the road must be walked.
+===
+LAW CODES — /justice
+
+Each faction writes its own law code, within its constitution's limits.
+Crimes are NEVER retroactive.
+Republics cannot enable status offenses; Fascist/Junta codes may add sedition, Theocracies heresy.
+===
+EVIDENCE & COURTS
+
+Cases run on recorded evidence. A warrant means arrest on sight in-claim; the rest go on the bounty board.
+Courts differ by government: a Republic empanels a jury of citizens; others judge through their own authorities.
+===
+PRISONS
+
+Prisons are physical: cells, a ledger, real confinement. Release by term, commutation, or ransom.
+Private prisons: a company may HOLD a faction's prisoners for a daily rate — never sentence them.
+Anarchists cannot build prisons at all.
+===
+THE FALLBACK COURT
+
+If a properly filed case sits untouched for 24 hours (12h floor), the Director's fallback jurisdiction hears it.
+Sentences cap at mid-band, never capital; flagged MACHINE-SENTENCED and auto-reviewed.
+===
+TRIAL BY COMBAT
+
+Only where the constitution allows it.
+TECHNOCRACY gets no duels at all.
+REPUBLIC: civil cases only, and only with BOTH parties' consent. Criminal duels are banned there.
+Sedition exception: next page.
+===
+DUELS: THE STAKES
+
+A sedition accused may demand a duel ONLY when the conviction carries death. Winning commutes death to LIFE IMPRISONMENT — never acquittal.
+Capital bouts need fresh, capital-aware consent each time — blanket consent never covers one.
+===
+CHAMPIONS
+
+A faction may keep a standing champion, or hire a MERCENARY champion — for one side only.
+If no one is fielded within 24h, the demand is UNANSWERED: the case returns to the evidence track. Not an acquittal, not a refusal.
+===
+ARTIFACTS — /artifact
+
+One-of-one physical relics with a provenance ledger of every holder. If it isn't physical, it doesn't exist. Duplicates are deleted.
+Minted by great deeds — including completing THE GREAT WORK.
+===
+CAPTURE & PRESERVATION
+
+Capture vests after 24h: trophy rights vest only once the enemy has held the drop a full day.
+Preservation can make one indestructible — never unstealable.
+Artifacts NEVER appear on BlueMap — word of mouth only.
+===
+TOURNAMENTS
+
+Arena sport under a truce. Citizen bouts are never lethal — fighters yield at 0.20 health.
+Deathmatch cards: opt-in, default off; citizens can never be entered.
+War enemies fight only by explicit invitation.
+===
+SCHEMES
+
+Covert operations — spies, bribes, forgeries. Caps: 2 active schemes per faction, 1 for NPC factions.
+Bribes to players are OVERT: shown to you — you decide.
+Late forgery never voids an annexation; the victim gains a casus belli.
+===
+LETTERS
+
+Physical, sealed letters and formal instruments.
+Guaranteed delivery earns ZERO bonuses — the full package needs hand-carried, risk-bearing delivery.
+A broken seal voids the bonus; the declaration stands. Tier-0 mail expires in 30 days.
+===
+BLOCKADES
+
+Fleets close ports; bite = exhaustion 0.8/day × fleet effectiveness. Coalitions pool.
+NO automatic peace — treaty, victory, exhaustion, recall, or accepted buy-off only.
+Buy-offs can be refused; accepted = 7 days' immunity.
+===
+TRADITIONS & PRESENCE
+
+Traditions are earned by deeds, never bought. Slots count players + citizens together. They feed the XP, tax and espionage pools (sub-cap 10%).
+Presence: leader present +8%, officer +4%, cap +12%.
+===
+BALANCE NOTES
+
+The audit's verdict: no government and no playstyle strictly dominates. Solo play is viable — full job income, ~10–15% friction, but no land claims.
+Watch items: Fascist +5% earnings; Human × Technocracy XP.
 ===
 COMMAND CHEAT SHEET
 
-/guide — this book
-/race — pick your race
-/jobs — join jobs
-/skills — skill levels
-/market — the shop menu
-/sell, /search — market by text
-/f — faction menu
-/company — companies
-/home — teleport
-/tpa — teleports
-/bal, /pay — money
+/guide · /race · /jobs · /skills · /livestock · /market · /sell
+/f · /company · /npc · /crown · /justice · /faith · /artifact · /merc
+/bal · /pay · /home (3 max) · /tpa · /back
+Hubs open menus; every menu action has a text twin.

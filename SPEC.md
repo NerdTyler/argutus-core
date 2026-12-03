@@ -765,3 +765,42 @@ config key, or persisted key moved. Both variants
 
 Tests: +3 per variant (new FormatTest) - 261 vanilla /
 265 hybrid, all green.
+
+## v1.7.14: C-1 seam — skills snapshot for ArgutusMmo Ch.1 (2026-12-01)
+
+Additive only, read-only, behaviour-preserving throughout: no
+existing method signature, config key, persisted key, command,
+or behaviour moved. Both variants (1.7.14 / 1.7.14-hybrid1).
+
+- **The C-1 seam (MMO-DESIGN §7.2, row C-1).** One new public
+  method on the skills module, in the house cross-plugin style
+  of `JobsModule.earnThroughDailyCounter`: external plugins
+  reach it reflectively via `ArgutusCore#modules()` -> the
+  module whose `name()` is `"skills"` ->
+  `SkillsModule.skillSnapshot(UUID)`. It returns a
+  `SkillSnapshot` - an immutable record of primitives holding
+  the player's six skill levels (Mining, Woodcutting,
+  Excavation, Farming, Fishing, Combat) plus the Combat perk
+  values (damage bonus vs mobs and PvP knockback-resistance
+  smoothing, exactly as `combatDamageBonus` /
+  `combatKnockbackBonus` compute them, perk-cap law intact).
+  The snapshot is a copy taken at call time: the record is
+  immutable, its `levels()` view is an unmodifiable per-call
+  map keyed by skill id, and later XP gains never move an
+  already-taken snapshot - there is no mutation path back
+  into Core state.
+- **Null-safe defaults.** An unknown or fresh player (or a
+  null id) yields the default snapshot - every skill at its
+  starting level (levels start at 1 in this system) and the
+  Combat perks at their starting-level values - never null,
+  never an exception.
+- **Settled skills law untouched.** The seam only reads the
+  existing `progressOf` family of accessors; skills remain
+  passives-only (Phase 3 Decision 2), Combat remains
+  mobs-only damage with capped PvP smoothing (Decision 3),
+  and perk power still caps at level 50 (Decision 4).
+
+Tests: +4 per variant (new SkillSnapshotTest: actual
+levels/perks, default snapshot for unknown/fresh/null,
+copy/immutability, reflective resolution shape) - 265 vanilla
+/ 269 hybrid, all green.
