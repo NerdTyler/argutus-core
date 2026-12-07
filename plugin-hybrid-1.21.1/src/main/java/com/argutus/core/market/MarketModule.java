@@ -41,6 +41,8 @@ public class MarketModule implements CoreModule {
     static final long REDISCOVERY_INTERVAL_MILLIS = 5_000L;
 
     private List<String> tradeables = List.of();
+    private boolean standingDown;
+    private MarketDynamicCommand marketCommand;
     private boolean dePresent;
     private boolean papiPresent;
     private boolean showPrices = true;
@@ -57,12 +59,33 @@ public class MarketModule implements CoreModule {
 
     @Override
     public boolean enable() {
+        // ArgutusMarket stand-down (1.7.15): when the standalone
+        // market plugin is installed, it owns /market and the market
+        // hub. This module then registers no command and builds no
+        // Divinity-backed menus - it simply stands down. The lookup
+        // is by plugin name through the Bukkit plugin manager;
+        // ArgutusMarket is a softdepend so it enables before Core
+        // whenever it is installed.
+        Plugin argutusMarket = plugin.getServer().getPluginManager()
+                .getPlugin(MarketStandoff.PLUGIN_NAME);
+        standingDown = MarketStandoff.shouldStandDown(
+                argutusMarket != null && argutusMarket.isEnabled());
+        if (standingDown) {
+            plugin.getLogger().info(MarketStandoff.STAND_DOWN_MESSAGE);
+            return true;
+        }
         discover();
         MarketMenus menus = new MarketMenus(this, new NamespacedKey(plugin, "market_action"));
-        if (plugin.getCommand("market") != null) {
-            MarketCommands commands = new MarketCommands(menus);
-            plugin.getCommand("market").setExecutor(commands);
-            plugin.getCommand("market").setTabCompleter(commands);
+        // /market is registered dynamically (see MarketDynamicCommand):
+        // a plugin.yml declaration would claim the bare name at load
+        // time and could not be stood down when ArgutusMarket is
+        // installed. Registered here, after the stand-down check, the
+        // absent-case behaviour is unchanged.
+        MarketCommands commands = new MarketCommands(menus);
+        marketCommand = new MarketDynamicCommand(commands);
+        if (!plugin.getServer().getCommandMap().register("market", "argutuscore", marketCommand)) {
+            plugin.getLogger().warning("Market module: another plugin already holds /market; "
+                    + "Core's market GUI answers to /argutuscore:market instead.");
         }
         plugin.getServer().getPluginManager().registerEvents(menus, plugin);
         if (!dePresent) {
@@ -89,20 +112,38 @@ public class MarketModule implements CoreModule {
 
     @Override
     public void disable() {
+        if (marketCommand != null) {
+            marketCommand.unregister(plugin.getServer().getCommandMap());
+            marketCommand = null;
+        }
+    }
+
+    /** Whether this module stood down because ArgutusMarket is installed. */
+    public boolean standingDown() {
+        return standingDown;
     }
 
     @Override
     public void reload() {
+        if (standingDown) {
+            return;
+        }
         discover();
     }
 
     @Override
     public String menuCommand() {
-        return "market";
+        // While standing down the /core hub shows this module as an
+        // info tile rather than dispatching a command it no longer owns.
+        return standingDown ? null : "market";
     }
 
     @Override
     public List<String> helpLines() {
+        if (standingDown) {
+            return List.of(
+                    "/market - the market is provided by Argutus Market");
+        }
         return List.of(
                 "/market - open the market GUI (DivinityEconomy)");
     }
@@ -154,6 +195,9 @@ public class MarketModule implements CoreModule {
      * reload().
      */
     private void refreshIfIncomplete() {
+        if (standingDown) {
+            return;
+        }
         boolean complete = dePresent && !tradeables.isEmpty() && papiPresent;
         if (Rediscovery.due(complete, lastDiscoverMillis,
                 System.currentTimeMillis(), REDISCOVERY_INTERVAL_MILLIS)) {
